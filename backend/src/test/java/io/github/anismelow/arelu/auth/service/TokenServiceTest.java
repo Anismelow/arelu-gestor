@@ -2,7 +2,7 @@ package io.github.anismelow.arelu.auth.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
