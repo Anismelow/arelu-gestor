@@ -27,6 +27,7 @@ public class AdminInicial implements ApplicationRunner {
         }
         Usuario admin = new Usuario(
                 adminProperties.nombreDeUsuario(),
+                adminProperties.email(),
                 passwordEncoder.encode(adminProperties.contrasena()),
                 Rol.ADMIN);
         usuarioRepository.save(admin);

@@ -27,6 +27,9 @@ public class Usuario {
     @Column(name = "nombre_de_usuario", nullable = false, length = 60)
     private String nombreDeUsuario;
 
+    @Column( nullable = false, length = 254)
+    private String email;
+
     @Column(name = "contrasena_hash", nullable = false, length = 60)
     private String contrasenaHash;
 
@@ -40,8 +43,11 @@ public class Usuario {
     @Column(name = "creado_en", nullable = false, updatable = false)
     private Instant creadoEn;
 
-    public Usuario(String nombreDeUsuario, String contrasenaHash, Rol rol) {
+
+
+    public Usuario(String nombreDeUsuario,String email, String contrasenaHash, Rol rol) {
         this.nombreDeUsuario = nombreDeUsuario;
+        this.email = email;
         this.contrasenaHash = contrasenaHash;
         this.rol = rol;
         this.activo = true;
