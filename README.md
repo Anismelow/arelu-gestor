@@ -56,6 +56,18 @@ Los encargos llegan por WhatsApp y las ventas se apuntan en sitios distintos, as
 
 4. La API queda disponible en `http://localhost:8080`.
 
+   Genera un secreto propio para firmar los tokens JWT y ponlo en `JWT_SECRETO`:
+
+   ```bash
+   openssl rand -base64 32
+   ```
+
+   En Windows (PowerShell):
+
+   ```powershell
+   $bytes = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes); [Convert]::ToBase64String($bytes)
+   ```
+
 ### Parar
 
 ```bash
@@ -64,13 +76,47 @@ docker compose down
 
 > ⚠️ `docker compose down -v` también borra el volumen, es decir, **todos los datos** de la base de datos.
 
+## Autenticación
+
+La API usa **JWT** (tokens Bearer). Al arrancar con la base de datos vacía se crea un administrador con los datos `ADMIN_USUARIO` y `ADMIN_CONTRASENA` del `.env`.
+
+| Rol | Puede |
+|---|---|
+| `ADMIN` | Todo, incluida la gestión de usuarios |
+| `SUB_ADMIN` | Todo, **excepto** crear o desactivar usuarios |
+
+### Probar con Swagger
+
+1. Abre `http://localhost:8080/swagger-ui.html`.
+2. Haz login en `POST /api/auth/login` y copia el `token`.
+3. Pulsa **Authorize** y pega **solo el token** (sin `Bearer`).
+
+### Desactivar la seguridad en desarrollo
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+En Windows (PowerShell): `.\mvnw spring-boot:run "-Dspring-boot.run.profiles=dev"`
+
+> ⚠️ El perfil `dev` deja **toda la API abierta**. Solo para desarrollo local.
+
+## Tests
+
+Con PostgreSQL arrancado (`docker compose up -d`):
+
+```bash
+cd backend
+./mvnw test
+```
+
 ## Estado
 
 🚧 En desarrollo.
 
 - [x] Fase 1 · Setup (repo, Spring Boot, PostgreSQL en Docker)
 - [x] Fase 2 · Materia prima y compras
-- [ ] Fase 3 · Usuarios y seguridad
+- [x] Fase 3 · Usuarios y seguridad
 - [ ] Fase 4 · Pedidos
 - [ ] Fase 5 · Ventas
 - [ ] Fase 6 · Calculadora de costes
