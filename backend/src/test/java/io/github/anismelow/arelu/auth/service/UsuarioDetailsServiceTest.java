@@ -2,7 +2,6 @@ package io.github.anismelow.arelu.auth.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
@@ -16,7 +15,6 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
-import io.github.anismelow.arelu.shared.exception.RecursoNoEncontradoException;
 import io.github.anismelow.arelu.usuario.model.Rol;
 import io.github.anismelow.arelu.usuario.model.Usuario;
 import io.github.anismelow.arelu.usuario.repository.UsuarioRepository;
