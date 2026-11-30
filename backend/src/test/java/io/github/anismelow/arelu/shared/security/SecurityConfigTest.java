@@ -82,13 +82,16 @@ public class SecurityConfigTest {
 
     @Test
     void adminPuedeVerUsuarios() throws Exception {
-        mockMvc.perform(get("/api/usuarios").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))).
-        andExpect(status().isOk());
+        mockMvc.perform(get("/api/usuarios")
+                .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk());
     }
 
     @Test
     void elLoginEsPublico() throws Exception {
-        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
+                .andExpect(status().isBadRequest());
     }
-
 }
