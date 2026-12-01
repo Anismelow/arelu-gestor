@@ -16,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import io.github.anismelow.arelu.auth.model.TokenRecuperacion;
 import io.github.anismelow.arelu.auth.repository.TokenRecuperacionRepository;
@@ -40,10 +41,13 @@ public class RecuperacionServiceTest {
 
     private RecuperacionService servicio;
 
+    @Mock                                        
+    private PasswordEncoder passwordEncoder; 
+
     @BeforeEach
     void preparar() {
         Clock relojParado = Clock.fixed(AHORA, ZoneOffset.UTC);
-        servicio = new RecuperacionService(usuarioRepository, tokenRepository, generador, correoService, relojParado);
+        servicio = new RecuperacionService(usuarioRepository, tokenRepository, generador, correoService,passwordEncoder, relojParado);
     }
 
     @Test
