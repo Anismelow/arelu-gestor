@@ -4,6 +4,7 @@ package io.github.anismelow.arelu.shared.correo;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 
@@ -21,6 +22,7 @@ public class CorreoService {
 
     }
 
+    @Async 
     public void enviarCodigoDeRecuperacion(String destinatario, String codigo) {
         // 1. crear una carta vacía (SimpleMailMessage)
         SimpleMailMessage mensaje = new SimpleMailMessage();
