@@ -3,7 +3,10 @@ package io.github.anismelow.arelu.auth.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import io.github.anismelow.arelu.shared.exception.ReglaNegocioException;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -41,13 +44,14 @@ public class RecuperacionServiceTest {
 
     private RecuperacionService servicio;
 
-    @Mock                                        
-    private PasswordEncoder passwordEncoder; 
+    @Mock
+    private PasswordEncoder passwordEncoder;
 
     @BeforeEach
     void preparar() {
         Clock relojParado = Clock.fixed(AHORA, ZoneOffset.UTC);
-        servicio = new RecuperacionService(usuarioRepository, tokenRepository, generador, correoService,passwordEncoder, relojParado);
+        servicio = new RecuperacionService(usuarioRepository, tokenRepository, generador, correoService,
+                passwordEncoder, relojParado);
     }
 
     @Test
@@ -99,6 +103,50 @@ public class RecuperacionServiceTest {
         assertThat(guardado.getExpiraEn()).isEqualTo(Instant.parse("2026-12-01T10:30:00Z"));
         // COMPROBAR: se envió "CODIGO" al email de mama (verify del correoService)
         verify(correoService).enviarCodigoDeRecuperacion("mama@arelu.test", "CODIGO");
+    }
+
+    @Test
+    void conUnCodigoValidoCambiaLaContrasenaYLoGasta() {
+        // ① mamá activa con "hash-viejo"
+        Usuario mama = new Usuario("mama", "mama@test.arelu", "hash-viejo", Rol.SUB_ADMIN);
+        // ② token vigente (caduca a las 10:30)
+        TokenRecuperacion token = new TokenRecuperacion(mama, "HUELLA", Instant.parse("2026-12-01T10:30:00Z"));
+        // ③ los tres guiones
+        when(generador.huella("CODIGO")).thenReturn("HUELLA");
+        when(tokenRepository.findByTokenHash("HUELLA")).thenReturn(Optional.of(token));
+        when(passwordEncoder.encode("NuevaClave123")).thenReturn("hash-nuevo");
+
+        // ④ ejecutar
+        servicio.restablecer("CODIGO", "NuevaClave123");
+
+        // ⑤ comprobar
+        assertThat(mama.getContrasenaHash()).isEqualTo("hash-nuevo");
+        assertThat(token.getUsadoEn()).isEqualTo(AHORA);
+    }
+
+    @Test
+    void conUnCodigoCaducadoLanzaErrorYNoCambiaNada() {
+        Usuario mama = new Usuario("mama", "mama@arelu.test", "hash-viejo", Rol.SUB_ADMIN);
+        TokenRecuperacion token = new TokenRecuperacion(mama, "HUELLA", Instant.parse("2026-12-01T09:59:00Z"));
+        when(generador.huella("CODIGO")).thenReturn("HUELLA");
+        when(tokenRepository.findByTokenHash("HUELLA")).thenReturn(Optional.of(token));
+
+        assertThatThrownBy(() -> servicio.restablecer("CODIGO", "NuevaClave123"))
+                .isInstanceOf(ReglaNegocioException.class);
+
+        assertThat(mama.getContrasenaHash()).isEqualTo("hash-viejo");
+        verifyNoInteractions(passwordEncoder);
+    }
+
+    @Test
+    void conUnCodigoQueNoExisteLanzaError() {
+        when(generador.huella("FALSO")).thenReturn("HUELLA-FALSA");
+        when(tokenRepository.findByTokenHash("HUELLA-FALSA")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> servicio.restablecer("FALSO", "NuevaClave123"))
+                .isInstanceOf(ReglaNegocioException.class);
+
+        verifyNoInteractions(passwordEncoder);
     }
 
 }
