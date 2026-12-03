@@ -112,6 +112,18 @@ En Windows (PowerShell): `.\mvnw spring-boot:run "-Dspring-boot.run.profiles=dev
 
 > ⚠️ El perfil `dev` deja **toda la API abierta**. Solo para desarrollo local.
 
+## Catálogo de productos
+
+Lo que vende el obrador (tartas, galletas, alfajores...). Cada producto se pide por **personas** (`PERSONAS`: una tarta para 20) o por **unidades** (`UNIDADES`: 12 galletas).
+
+| Método | Ruta | Qué hace | Respuesta |
+|---|---|---|---|
+| `GET` | `/api/productos` | Lista todos, por orden alfabético | 200 |
+| `POST` | `/api/productos` | Crea uno: `{ "nombre": "...", "unidadVenta": "UNIDADES" }` | 201 · 409 si el nombre ya existe |
+| `PATCH` | `/api/productos/{id}/desactivar` | Deja de ofrecerlo. No se borra, para conservar el historial de pedidos | 204 · 404 |
+
+> Los nombres no distinguen mayúsculas: "Tarta" y "tarta" son el mismo producto.
+
 ## Tests
 
 Con PostgreSQL arrancado (`docker compose up -d`):
@@ -128,11 +140,15 @@ cd backend
 - [x] Fase 1 · Setup (repo, Spring Boot, PostgreSQL en Docker)
 - [x] Fase 2 · Materia prima y compras
 - [x] Fase 3 · Usuarios y seguridad
-- [ ] Fase 4 · Pedidos
-- [ ] Fase 5 · Ventas
-- [ ] Fase 6 · Calculadora de costes
-- [ ] Fase 7 · Frontend
-- [ ] Fase 8 · Despliegue
+- [ ] Fase 4 · Pedidos, calculadora y ventas
+  - [x] Catálogo de productos
+  - [ ] Ajustes (precio por hora, margen y conceptos por defecto)
+  - [ ] Calculadora de presupuestos
+  - [ ] Pedidos
+  - [ ] Informe de ventas por fechas
+  - [ ] Recetas
+- [ ] Fase 5 · Frontend
+- [ ] Fase 6 · Despliegue
 
 ## Autor
 
