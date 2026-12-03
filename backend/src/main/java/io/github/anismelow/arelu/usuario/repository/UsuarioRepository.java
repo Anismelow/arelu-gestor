@@ -15,6 +15,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @Query("select u from Usuario u where lower(u.nombreDeUsuario) = lower(:nombreDeUsuario)")
     Optional<Usuario> buscarPorNombre(@Param("nombreDeUsuario") String nombreDeUsuario);
 
+    @Query("select u from Usuario u where lower(u.email) = lower(:email)")
+    Optional<Usuario> buscarPorEmail(@Param("email") String email);
+
     List<Usuario> findAllByOrderByNombreDeUsuarioAsc();
 
     long countByRolAndActivoTrue(Rol rol);

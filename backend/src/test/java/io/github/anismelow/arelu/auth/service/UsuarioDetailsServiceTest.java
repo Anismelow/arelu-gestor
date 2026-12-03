@@ -31,7 +31,7 @@ class UsuarioDetailsServiceTest {
 
     @Test
     void traduceUnUsuarioActivo() {
-        Usuario usuario = new Usuario("arelis","hash-falso",Rol.SUB_ADMIN);
+        Usuario usuario = new Usuario("arelis", "arelis@arelu.test", "hash-falso", Rol.SUB_ADMIN);
         when(usuarioRepository.buscarPorNombre("arelis")).thenReturn(Optional.of(usuario));
         UserDetails detalles =  usuarioDetailsService.loadUserByUsername("arelis");
         assertThat(detalles.getUsername()).isEqualTo("arelis");
@@ -44,7 +44,7 @@ class UsuarioDetailsServiceTest {
 
     @Test
     void unUsuarioDesactivadoQuedaDeshabilitado() {
-        Usuario usuario = new Usuario("arelis","hash-falso",Rol.SUB_ADMIN);
+        Usuario usuario = new Usuario("arelis", "arelis@arelu.test", "hash-falso", Rol.SUB_ADMIN);
         usuario.desactivar();
         when(usuarioRepository.buscarPorNombre("arelis")).thenReturn(Optional.of(usuario));
         UserDetails detalles =  usuarioDetailsService.loadUserByUsername("arelis");

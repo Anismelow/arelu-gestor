@@ -38,6 +38,21 @@ Los encargos llegan por WhatsApp y las ventas se apuntan en sitios distintos, as
 
    En Windows (PowerShell): `Copy-Item .env.example .env`
 
+   - **`JWT_SECRETO`**: genera un secreto propio para firmar los tokens JWT:
+
+     ```bash
+     openssl rand -base64 32
+     ```
+
+     En Windows (PowerShell):
+
+     ```powershell
+     $bytes = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes); [Convert]::ToBase64String($bytes)
+     ```
+
+   - **`MAIL_USUARIO`** y **`MAIL_CONTRASENA_APLICACION`**: una cuenta de Gmail con la verificación en dos pasos activada y una [contraseña de aplicación](https://myaccount.google.com/apppasswords) (16 caracteres, sin espacios).
+   - **`ADMIN_EMAIL`**: el email del administrador inicial. Recibirá sus correos de recuperación de contraseña.
+
 2. Levanta PostgreSQL:
 
    ```bash
@@ -56,18 +71,6 @@ Los encargos llegan por WhatsApp y las ventas se apuntan en sitios distintos, as
 
 4. La API queda disponible en `http://localhost:8080`.
 
-   Genera un secreto propio para firmar los tokens JWT y ponlo en `JWT_SECRETO`:
-
-   ```bash
-   openssl rand -base64 32
-   ```
-
-   En Windows (PowerShell):
-
-   ```powershell
-   $bytes = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes); [Convert]::ToBase64String($bytes)
-   ```
-
 ### Parar
 
 ```bash
@@ -78,7 +81,7 @@ docker compose down
 
 ## Autenticación
 
-La API usa **JWT** (tokens Bearer). Al arrancar con la base de datos vacía se crea un administrador con los datos `ADMIN_USUARIO` y `ADMIN_CONTRASENA` del `.env`.
+La API usa **JWT** (tokens Bearer). Al arrancar con la base de datos vacía se crea un administrador con los datos `ADMIN_USUARIO`, `ADMIN_CONTRASENA` y `ADMIN_EMAIL` del `.env`.
 
 | Rol | Puede |
 |---|---|
@@ -90,6 +93,14 @@ La API usa **JWT** (tokens Bearer). Al arrancar con la base de datos vacía se c
 1. Abre `http://localhost:8080/swagger-ui.html`.
 2. Haz login en `POST /api/auth/login` y copia el `token`.
 3. Pulsa **Authorize** y pega **solo el token** (sin `Bearer`).
+
+### Recuperar la contraseña
+
+1. `POST /api/auth/recuperar` con `{ "email": "..." }` → responde siempre **202**, exista o no el email.
+2. Si el email pertenece a un usuario activo, recibe por correo un código que **caduca en 30 minutos** y **solo sirve una vez**.
+3. `POST /api/auth/restablecer` con `{ "codigo": "...", "nuevaContrasena": "..." }` → **204**.
+
+> 🔐 En la base de datos solo se guarda la **huella SHA-256** del código, nunca el código.
 
 ### Desactivar la seguridad en desarrollo
 

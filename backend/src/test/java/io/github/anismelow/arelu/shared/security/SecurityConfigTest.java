@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -21,13 +22,16 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import io.github.anismelow.arelu.auth.controller.AuthController;
+import io.github.anismelow.arelu.auth.controller.RecuperacionController;
+import io.github.anismelow.arelu.auth.service.RecuperacionService;
 import io.github.anismelow.arelu.auth.service.TokenService;
 import io.github.anismelow.arelu.materiaprima.controller.IngredienteController;
 import io.github.anismelow.arelu.materiaprima.service.IngredienteService;
 import io.github.anismelow.arelu.usuario.controller.UsuarioController;
 import io.github.anismelow.arelu.usuario.service.UsuarioService;
 
-@WebMvcTest({ UsuarioController.class, IngredienteController.class, AuthController.class })
+@WebMvcTest({ UsuarioController.class, IngredienteController.class, AuthController.class, RecuperacionController.class
+})
 @Import(SecurityConfig.class)
 public class SecurityConfigTest {
 
@@ -43,6 +47,8 @@ public class SecurityConfigTest {
     private TokenService tokenService;
     @MockitoBean
     private JwtProperties jwtProperties;
+    @MockitoBean
+    private RecuperacionService recuperacionService;
 
     // 🎭 Figurantes que pide TU SecurityConfig
     @MockitoBean
@@ -93,5 +99,22 @@ public class SecurityConfigTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void recuperarEsPublico() throws Exception {
+        mockMvc.perform(post("/api/auth/recuperar")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void restablecerEsPublico() throws Exception {
+        mockMvc.perform(post("/api/auth/restablecer")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
+                .andExpect(status().isBadRequest());
+
     }
 }

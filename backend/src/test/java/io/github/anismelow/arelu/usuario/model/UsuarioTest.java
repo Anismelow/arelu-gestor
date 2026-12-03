@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 class UsuarioTest {
 
-    private final Usuario usuario = new Usuario("anyell", "hash-falso", Rol.ADMIN);
+    private final Usuario usuario = new Usuario("anyell", "anyell@arelu.test", "hash-falso", Rol.ADMIN);
 
     @Test
     void unUsuarioNuevoEstaActivo() {

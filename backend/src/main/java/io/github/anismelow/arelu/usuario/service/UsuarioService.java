@@ -25,17 +25,21 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
 
-    
     @Transactional
     public UsuarioResponse crear(CrearUsuarioRequest request) {
         String nombre = request.nombreDeUsuario().trim();
+        String email = request.email().trim();
 
         if (usuarioRepository.buscarPorNombre(nombre).isPresent()) {
             throw new ConflictoException("Ya existe el nombre de usuario: " + nombre);
         }
+        if (usuarioRepository.buscarPorEmail(email).isPresent()) {
+            throw new ConflictoException("Ya existe un usuario con el email: " + email);
+        }
 
         Usuario guardado = usuarioRepository.save(new Usuario(
                 nombre,
+                email,
                 passwordEncoder.encode(request.contrasena()),
                 request.rol()));
 
@@ -50,7 +54,7 @@ public class UsuarioService {
     @Transactional
     public void desactivar(Long id) {
         Usuario usuario = usuarioRepository.findById(id)
-                .orElseThrow(() -> new RecursoNoEncontradoException ("No existe el usuario con id " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el usuario con id " + id));
 
         boolean esElUltimoAdminActivo = usuario.getRol() == Rol.ADMIN
                 && usuario.isActivo()
