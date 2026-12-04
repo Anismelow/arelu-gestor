@@ -157,7 +157,7 @@ cd backend
 - [x] Fase 3 · Usuarios y seguridad
 - [ ] Fase 4 · Pedidos, calculadora y ventas
   - [x] Catálogo de productos
-  - [ ] Ajustes (precio por hora, margen y conceptos por defecto)
+  - [x] Ajustes (precio por hora, margen y conceptos por defecto)
   - [ ] Calculadora de presupuestos
   - [ ] Pedidos
   - [ ] Informe de ventas por fechas
