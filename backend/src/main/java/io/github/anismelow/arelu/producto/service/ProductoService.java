@@ -26,6 +26,13 @@ public class ProductoService {
                 .toList();
     }
 
+    /** Para otros módulos (la calculadora y los pedidos). 404 si no existe. */
+    public ProductoResponse obtener(Long id) {
+        return productoRepository.findById(id)
+                .map(ProductoResponse::from)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el producto con id: " + id));
+    }
+
     @Transactional
     public ProductoResponse crear(ProductoRequest request) {
         String nombre = request.nombre().trim();
