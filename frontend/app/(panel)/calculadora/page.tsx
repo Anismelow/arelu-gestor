@@ -1,32 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
 
 import { Campo } from "@/components/formulario";
+import { Hoja } from "@/components/hoja";
 import { IconoMas, IconoQuitar } from "@/components/iconos";
+import { LineasIngredientes } from "@/components/lineas-ingredientes";
 import { Cabecera, Cargando, ErrorCarga, Seccion, Vacio } from "@/components/pantalla";
 import { Precio } from "@/components/precio";
-import { api, ApiError } from "@/lib/api";
-import {
-  CANTIDAD_DE_VENTA,
-  formatearEuros,
-  leerNumero,
-  NOMBRE_UNIDAD,
-  UNIDAD_DE_CONSUMO,
-  UNIDADES_POR_TIPO,
-} from "@/lib/formato";
+import { useCalculoEnVivo, type PeticionPresupuesto } from "@/lib/calculo";
+import { CANTIDAD_DE_VENTA, dineroATexto, formatearEuros, leerNumero, numeroATexto } from "@/lib/formato";
 import { useDatos } from "@/lib/hooks";
-import type {
-  ConceptoPorDefecto,
-  Configuracion,
-  Ingrediente,
-  Presupuesto,
-  Producto,
-  ProductoPresupuesto,
-  TipoMedida,
-  UnidadMedida,
-} from "@/lib/tipos";
+import { lineasDeReceta, lineasParaEnviar, lineaVacia, nuevaClave, type LineaIngrediente } from "@/lib/lineas";
+import type { ConceptoPorDefecto, Configuracion, Ingrediente, Producto, ProductoPresupuesto, Receta } from "@/lib/tipos";
+
+import { FormularioCrearPedido, type ProductoDelPedido } from "./crear-pedido";
+import { FormularioGuardarReceta, FormularioUsarReceta } from "./recetas";
 
 /* =====================================================================
    La calculadora NO calcula nada: manda lo tecleado al backend
@@ -34,25 +25,16 @@ import type {
    Una sola fórmula, en un solo sitio: el servidor.
    ===================================================================== */
 
-// ---------- Lo que se teclea (como texto, tal cual lo escribe tu madre) ----------
+// ---------- Lo que se teclea (como texto, tal cual se escribe) ----------
 
-type LineaIngrediente = { clave: number; ingredienteId: string; cantidad: string; unidad: UnidadMedida | null };
 type BloqueProducto = { clave: number; productoId: string; cantidad: string; lineas: LineaIngrediente[] };
 type Gasto = { clave: number; nombre: string; importe: string };
 
 /** Qué bloque y qué líneas se mandaron, en orden: sirve para casar la respuesta con cada fila. */
 type Mapa = { bloque: number; lineas: number[] }[];
 
-let contador = 0;
-/** Un identificador estable para cada fila: React lo necesita para no mezclarlas al añadir o quitar. */
-function nuevaClave(): number {
-  contador += 1;
-  return contador;
-}
-
-function lineaVacia(): LineaIngrediente {
-  return { clave: nuevaClave(), ingredienteId: "", cantidad: "", unidad: null };
-}
+/** Qué hoja está abierta (y para qué producto). */
+type HojaAbierta = { tipo: "usar-receta" | "guardar-receta"; bloque: number } | { tipo: "crear-pedido" } | null;
 
 function bloqueVacio(): BloqueProducto {
   return { clave: nuevaClave(), productoId: "", cantidad: "", lineas: [lineaVacia()] };
@@ -62,27 +44,10 @@ function gastosIniciales(conceptos: ConceptoPorDefecto[]): Gasto[] {
   return conceptos.map((c) => ({ clave: nuevaClave(), nombre: c.nombre, importe: dineroATexto(c.importe) }));
 }
 
-function dineroATexto(valor: number): string {
-  return valor.toFixed(2).replace(".", ",");
-}
-
-function numeroATexto(valor: number): string {
-  return String(valor).replace(".", ",");
-}
-
-/** Si se cambia de ingrediente, la unidad elegida puede dejar de valer: entonces se usa la de consumo (g, ml, ud.). */
-function unidadDe(linea: LineaIngrediente, tipo: TipoMedida | undefined): UnidadMedida | null {
-  if (!tipo) return null;
-  return linea.unidad && UNIDADES_POR_TIPO[tipo].includes(linea.unidad) ? linea.unidad : UNIDAD_DE_CONSUMO[tipo];
-}
-
-function mensajeDeCalculo(error: unknown): string {
-  if (error instanceof ApiError) {
-    // En un error de validación, el primer campo que falla dice más que "hay campos no válidos"
-    const primero = error.errores ? Object.values(error.errores)[0] : undefined;
-    return primero ?? error.message;
-  }
-  return "No hay conexión con el servidor.";
+/** "20" → 20; vacío, "0", "2,5" o "abc" → null (para cuántos es tiene que ser un entero). */
+function leerEntero(texto: string): number | null {
+  const numero = leerNumero(texto);
+  return numero !== null && Number.isInteger(numero) && numero > 0 ? numero : null;
 }
 
 // ---------- Página: carga lo necesario y monta la calculadora ----------
@@ -92,23 +57,30 @@ export default function PaginaCalculadora() {
   const conceptos = useDatos<ConceptoPorDefecto[]>("/api/conceptos-por-defecto");
   const productos = useDatos<Producto[]>("/api/productos");
   const ingredientes = useDatos<Ingrediente[]>("/api/ingredientes");
+  const recetas = useDatos<Receta[]>("/api/recetas");
 
-  const cargas = [configuracion, conceptos, productos, ingredientes];
+  const cargas = [configuracion, conceptos, productos, ingredientes, recetas];
   const conError = cargas.find((c) => c.error);
   if (conError?.error) {
     return <ErrorCarga mensaje={conError.error} alReintentar={() => cargas.forEach((c) => c.recargar())} />;
   }
-  if (!configuracion.datos || !conceptos.datos || !productos.datos || !ingredientes.datos) {
+  if (!configuracion.datos || !conceptos.datos || !productos.datos || !ingredientes.datos || !recetas.datos) {
     return <Cargando />;
   }
+
+  const activos = productos.datos.filter((p) => p.activo);
+  // Solo las recetas de productos que se siguen vendiendo
+  const recetasUsables = recetas.datos.filter((r) => activos.some((p) => p.id === r.productoId));
 
   // Se monta cuando ya hay datos: así empieza con los gastos por defecto y tu precio por hora
   return (
     <Calculadora
       configuracion={configuracion.datos}
       conceptos={conceptos.datos}
-      productos={productos.datos.filter((p) => p.activo)}
+      productos={activos}
       ingredientes={ingredientes.datos.filter((i) => i.activo)}
+      recetas={recetasUsables}
+      alCambiarRecetas={recetas.recargar}
     />
   );
 }
@@ -120,22 +92,24 @@ function Calculadora({
   conceptos,
   productos,
   ingredientes,
+  recetas,
+  alCambiarRecetas,
 }: {
   configuracion: Configuracion;
   conceptos: ConceptoPorDefecto[];
   productos: Producto[];
   ingredientes: Ingrediente[];
+  recetas: Receta[];
+  alCambiarRecetas: () => void;
 }) {
+  const router = useRouter();
   const [bloques, setBloques] = useState<BloqueProducto[]>(() => [bloqueVacio()]);
   const [gastos, setGastos] = useState<Gasto[]>(() => gastosIniciales(conceptos));
   const [horas, setHoras] = useState("");
   const [precioHora, setPrecioHora] = useState(() => dineroATexto(configuracion.precioHora));
   const [margen, setMargen] = useState(() => numeroATexto(configuracion.margenPorcentaje));
-
-  const [resultado, setResultado] = useState<{ datos: Presupuesto; mapa: Mapa } | null>(null);
-  const [errorCalculo, setErrorCalculo] = useState<string | null>(null);
-  const [peticionCalculada, setPeticionCalculada] = useState<string | null>(null);
-  const ultimaPeticion = useRef("");
+  const [hoja, setHoja] = useState<HojaAbierta>(null);
+  const [aviso, setAviso] = useState<{ bloque: number; texto: string } | null>(null);
 
   const tipoDe = useMemo(() => new Map(ingredientes.map((i) => [String(i.id), i.tipoMedida])), [ingredientes]);
   const productoDe = useMemo(() => new Map(productos.map((p) => [String(p.id), p])), [productos]);
@@ -143,62 +117,36 @@ function Calculadora({
   // PREPARAR: la petición, solo con lo que está completo (una línea a medio escribir no se manda)
   const { peticion, mapa } = useMemo(() => {
     const mapa: Mapa = [];
-    const productosPeticion = [];
+    const productosPeticion: PeticionPresupuesto["productos"] = [];
     for (const bloque of bloques) {
-      if (!bloque.productoId) continue;
-      const completas = bloque.lineas.filter((l) => l.ingredienteId && (leerNumero(l.cantidad) ?? 0) > 0);
-      const cantidad = leerNumero(bloque.cantidad);
-      mapa.push({ bloque: bloque.clave, lineas: completas.map((l) => l.clave) });
+      if (!productoDe.has(bloque.productoId)) continue;
+      const { claves, ingredientes: paraEnviar } = lineasParaEnviar(bloque.lineas, tipoDe);
+      mapa.push({ bloque: bloque.clave, lineas: claves });
       productosPeticion.push({
         productoId: Number(bloque.productoId),
-        cantidad: cantidad !== null && Number.isInteger(cantidad) && cantidad > 0 ? cantidad : null,
-        ingredientes: completas.map((l) => ({
-          ingredienteId: Number(l.ingredienteId),
-          cantidad: leerNumero(l.cantidad),
-          unidad: unidadDe(l, tipoDe.get(l.ingredienteId)),
-        })),
+        cantidad: leerEntero(bloque.cantidad),
+        ingredientes: paraEnviar,
       });
     }
-    const conceptosPeticion = gastos
-      .filter((g) => g.nombre.trim() !== "" && leerNumero(g.importe) !== null)
-      .map((g) => ({ nombre: g.nombre.trim(), importe: leerNumero(g.importe) }));
-
-    const peticion = JSON.stringify({
+    const cuerpo: PeticionPresupuesto = {
       productos: productosPeticion,
-      conceptos: conceptosPeticion,
+      conceptos: gastos
+        .filter((g) => g.nombre.trim() !== "" && leerNumero(g.importe) !== null)
+        .map((g) => ({ nombre: g.nombre.trim(), importe: leerNumero(g.importe) })),
       horas: leerNumero(horas) ?? 0,
       precioHora: leerNumero(precioHora), // vacío → null → el backend usa la configuración
       margenPorcentaje: leerNumero(margen),
-    });
-    return { peticion, mapa };
-  }, [bloques, gastos, horas, precioHora, margen, tipoDe]);
+    };
+    return { peticion: JSON.stringify(cuerpo), mapa };
+  }, [bloques, gastos, horas, precioHora, margen, tipoDe, productoDe]);
 
-  // EJECUTAR: cada vez que cambia algo, se espera 350 ms a que deje de teclear ("debounce") y se calcula
-  useEffect(() => {
-    ultimaPeticion.current = peticion;
-    const temporizador = setTimeout(() => {
-      api<Presupuesto>("/api/presupuestos/calcular", "POST", JSON.parse(peticion))
-        .then((datos) => {
-          if (ultimaPeticion.current !== peticion) return; // llegó tarde: ya hay otra más nueva
-          setResultado({ datos, mapa });
-          setErrorCalculo(null);
-          setPeticionCalculada(peticion);
-        })
-        .catch((error) => {
-          if (ultimaPeticion.current !== peticion) return;
-          setErrorCalculo(mensajeDeCalculo(error));
-          setPeticionCalculada(peticion);
-        });
-    }, 350);
-    return () => clearTimeout(temporizador);
-  }, [peticion, mapa]);
-
-  const calculando = peticionCalculada !== peticion;
+  // EJECUTAR: en el backend, 350 ms después de dejar de teclear
+  const { resultado, error: errorCalculo, calculando } = useCalculoEnVivo(peticion, mapa);
 
   // Casar la respuesta con cada fila (por su clave, que no cambia aunque se añadan o quiten filas)
   const importePorLinea = new Map<number, number>();
   const productoPorBloque = new Map<number, ProductoPresupuesto>();
-  resultado?.mapa.forEach((m, i) => {
+  resultado?.contexto.forEach((m, i) => {
     const producto = resultado.datos.productos[i];
     if (!producto) return;
     productoPorBloque.set(m.bloque, producto);
@@ -214,26 +162,19 @@ function Calculadora({
     setBloques((actuales) => actuales.map((b) => (b.clave === clave ? { ...b, ...cambios } : b)));
   }
 
-  function cambiarLinea(bloque: number, linea: number, cambios: Partial<LineaIngrediente>) {
-    setBloques((actuales) =>
-      actuales.map((b) =>
-        b.clave !== bloque ? b : { ...b, lineas: b.lineas.map((l) => (l.clave === linea ? { ...l, ...cambios } : l)) },
-      ),
-    );
-  }
-
-  function anadirLinea(bloque: number) {
-    setBloques((actuales) => actuales.map((b) => (b.clave === bloque ? { ...b, lineas: [...b.lineas, lineaVacia()] } : b)));
-  }
-
-  function quitarLinea(bloque: number, linea: number) {
-    setBloques((actuales) =>
-      actuales.map((b) => (b.clave === bloque ? { ...b, lineas: b.lineas.filter((l) => l.clave !== linea) } : b)),
-    );
-  }
-
   function cambiarGasto(clave: number, cambios: Partial<Gasto>) {
     setGastos((actuales) => actuales.map((g) => (g.clave === clave ? { ...g, ...cambios } : g)));
+  }
+
+  function usarReceta(bloque: number, receta: Receta, cantidad: number) {
+    const lineas = lineasDeReceta(receta, cantidad / receta.rendimiento);
+    cambiarBloque(bloque, {
+      productoId: String(receta.productoId),
+      cantidad: String(cantidad),
+      lineas: lineas.length > 0 ? lineas : [lineaVacia()],
+    });
+    setAviso({ bloque, texto: `Cargada «${receta.nombre}». Cambia o añade lo que este pedido lleve distinto.` });
+    setHoja(null);
   }
 
   function empezarDeNuevo() {
@@ -242,6 +183,7 @@ function Calculadora({
     setHoras("");
     setPrecioHora(dineroATexto(configuracion.precioHora));
     setMargen(numeroATexto(configuracion.margenPorcentaje));
+    setAviso(null);
   }
 
   if (productos.length === 0) {
@@ -261,16 +203,32 @@ function Calculadora({
   }
 
   const datos = resultado?.datos;
+  // Para el pedido: los productos en el MISMO orden que se mandaron al calcular
+  const productosDelPedido: ProductoDelPedido[] = mapa.flatMap(({ bloque: clave }) => {
+    const bloque = bloques.find((b) => b.clave === clave);
+    const producto = bloque && productoDe.get(bloque.productoId);
+    return bloque && producto
+      ? [{ clave, nombre: producto.nombre, unidadVenta: producto.unidadVenta, cantidad: leerEntero(bloque.cantidad) }]
+      : [];
+  });
+  const sePuedeCrearPedido = Boolean(datos) && !calculando && !errorCalculo && productosDelPedido.length > 0;
+  const bloqueDeLaHoja = hoja && hoja.tipo !== "crear-pedido" ? bloques.find((b) => b.clave === hoja.bloque) : undefined;
+  const productoDeLaHoja = bloqueDeLaHoja && productoDe.get(bloqueDeLaHoja.productoId);
 
   return (
     <>
       <Cabecera
         titulo="Calcular precio"
-        descripcion="Añade lo que lleva el encargo. El precio se calcula solo."
+        descripcion="Empieza de cero o desde una receta. El precio se calcula solo."
         accion={
-          <button type="button" className="boton boton-secundario" onClick={empezarDeNuevo}>
-            Empezar de nuevo
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/recetas" className="boton boton-secundario">
+              Recetas
+            </Link>
+            <button type="button" className="boton boton-secundario" onClick={empezarDeNuevo}>
+              Empezar de nuevo
+            </button>
+          </div>
         }
       />
 
@@ -280,6 +238,7 @@ function Calculadora({
           const producto = productoDe.get(bloque.productoId);
           const calculado = productoPorBloque.get(bloque.clave);
           const palabras = producto ? CANTIDAD_DE_VENTA[producto.unidadVenta] : null;
+          const completas = lineasParaEnviar(bloque.lineas, tipoDe).ingredientes.length;
           return (
             <section key={bloque.clave} className="grupo" aria-label={`Producto ${indice + 1}`}>
               <div className="flex flex-wrap items-end gap-3 border-b border-linea p-4">
@@ -322,75 +281,49 @@ function Calculadora({
                 )}
               </div>
 
+              {/* Recetas: usar una como base o guardar lo apuntado para la próxima vez */}
+              {(recetas.length > 0 || (producto && completas > 0)) && (
+                <div className="flex flex-wrap gap-2 border-b border-linea px-4 py-3">
+                  {recetas.length > 0 && (
+                    <button
+                      type="button"
+                      className="boton boton-secundario flex-1 sm:flex-none"
+                      onClick={() => setHoja({ tipo: "usar-receta", bloque: bloque.clave })}
+                    >
+                      Usar receta
+                    </button>
+                  )}
+                  {producto && completas > 0 && (
+                    <button
+                      type="button"
+                      className="boton boton-secundario flex-1 sm:flex-none"
+                      onClick={() => setHoja({ tipo: "guardar-receta", bloque: bloque.clave })}
+                    >
+                      Guardar receta
+                    </button>
+                  )}
+                </div>
+              )}
+              {aviso?.bloque === bloque.clave && (
+                <p role="status" className="aviso-ok mx-4 mt-3">
+                  {aviso.texto}
+                </p>
+              )}
+
               {!producto ? (
-                <p className="p-4 text-niebla">Elige el producto para apuntar lo que gastas en él.</p>
+                <p className="p-4 text-niebla">
+                  {recetas.length > 0
+                    ? "Elige el producto, o usa una receta para rellenarlo de golpe."
+                    : "Elige el producto para apuntar lo que gastas en él."}
+                </p>
               ) : (
                 <>
-                  <ul>
-                    {bloque.lineas.map((linea) => {
-                      const tipo = tipoDe.get(linea.ingredienteId);
-                      const unidad = unidadDe(linea, tipo);
-                      const importe = importePorLinea.get(linea.clave);
-                      const nombre = ingredientes.find((i) => String(i.id) === linea.ingredienteId)?.nombre;
-                      return (
-                        <li key={linea.clave} className="flex flex-wrap items-center gap-2 border-b border-linea px-4 py-3">
-                          <select
-                            className="entrada min-w-0 flex-[1_1_100%] sm:flex-[1_1_0]"
-                            aria-label="Ingrediente"
-                            value={linea.ingredienteId}
-                            onChange={(e) => cambiarLinea(bloque.clave, linea.clave, { ingredienteId: e.target.value })}
-                          >
-                            <option value="">Elige un ingrediente</option>
-                            {ingredientes.map((i) => (
-                              <option key={i.id} value={i.id}>
-                                {i.nombre}
-                              </option>
-                            ))}
-                          </select>
-                          <input
-                            className="entrada w-24"
-                            inputMode="decimal"
-                            placeholder="Cantidad"
-                            aria-label={`Cantidad${nombre ? ` de ${nombre}` : ""}`}
-                            value={linea.cantidad}
-                            onChange={(e) => cambiarLinea(bloque.clave, linea.clave, { cantidad: e.target.value })}
-                          />
-                          <select
-                            className="entrada w-20"
-                            aria-label="Unidad"
-                            disabled={!tipo}
-                            value={unidad ?? ""}
-                            onChange={(e) => cambiarLinea(bloque.clave, linea.clave, { unidad: e.target.value as UnidadMedida })}
-                          >
-                            {!tipo && <option value="">—</option>}
-                            {tipo &&
-                              UNIDADES_POR_TIPO[tipo].map((u) => (
-                                <option key={u} value={u}>
-                                  {NOMBRE_UNIDAD[u]}
-                                </option>
-                              ))}
-                          </select>
-                          <span className="ml-auto min-w-16 text-right font-semibold tabular-nums">
-                            {importe !== undefined ? formatearEuros(importe) : "—"}
-                          </span>
-                          <button
-                            type="button"
-                            className="grid size-11 place-items-center rounded-xl text-niebla hover:bg-azucar"
-                            aria-label={`Quitar ${nombre ?? "esta línea"}`}
-                            onClick={() => quitarLinea(bloque.clave, linea.clave)}
-                          >
-                            <IconoQuitar className="size-5" />
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  <div className="px-4 py-3">
-                    <button type="button" className="boton boton-secundario" onClick={() => anadirLinea(bloque.clave)}>
-                      <IconoMas className="size-5" />
-                      Añadir ingrediente
-                    </button>
-                  </div>
+                  <LineasIngredientes
+                    lineas={bloque.lineas}
+                    ingredientes={ingredientes}
+                    importes={importePorLinea}
+                    alCambiar={(lineas) => cambiarBloque(bloque.clave, { lineas })}
+                  />
                   <div className="flex items-start justify-between gap-4 border-t border-linea bg-azucar px-4 py-3">
                     <span className="font-semibold">Coste de los ingredientes</span>
                     <span className="shrink-0 whitespace-nowrap text-right">
@@ -504,21 +437,67 @@ function Calculadora({
         </p>
       </Seccion>
 
-      {/* ---------- El precio, siempre a la vista (por encima de la barra y del botón + en el móvil) ---------- */}
+      {/* ---------- El precio, siempre a la vista, con el paso siguiente: crear el pedido ---------- */}
       <div className="sticky bottom-[calc(6.25rem+env(safe-area-inset-bottom))] z-30 mt-6 lg:bottom-6">
         <div
-          className="flex items-center justify-between gap-4 rounded-2xl bg-mora px-5 py-3 text-blanco shadow-[0_12px_30px_-12px_rgb(46_26_47/0.7)]"
+          className="flex items-center justify-between gap-3 rounded-2xl bg-mora py-3 pr-3 pl-5 text-blanco shadow-[0_12px_30px_-12px_rgb(46_26_47/0.7)]"
           aria-live="polite"
         >
-          <div>
-            <p className="font-semibold">Precio sugerido</p>
-            <p className="text-[0.95rem] text-blanco/70">
-              {errorCalculo ? "Revisa el aviso del desglose" : datos ? `Te cuesta ${formatearEuros(datos.costeTotal)}` : "Calculando…"}
-            </p>
+          <div className="min-w-0">
+            <p className="text-[0.95rem] text-blanco/70">{errorCalculo ? "Revisa el desglose" : "Precio sugerido"}</p>
+            <Precio valor={datos?.precioSugerido ?? 0} tamano="md" className={calculando ? "opacity-60" : ""} />
           </div>
-          <Precio valor={datos?.precioSugerido ?? 0} tamano="md" className={calculando ? "opacity-60" : ""} />
+          <button
+            type="button"
+            className="boton boton-acento shrink-0"
+            disabled={!sePuedeCrearPedido}
+            onClick={() => setHoja({ tipo: "crear-pedido" })}
+          >
+            Crear pedido
+          </button>
         </div>
       </div>
+
+      {/* ---------- Hojas ---------- */}
+      <Hoja abierta={hoja?.tipo === "usar-receta"} titulo="Usar una receta" alCerrar={() => setHoja(null)}>
+        {bloqueDeLaHoja && (
+          <FormularioUsarReceta
+            recetas={recetas}
+            cantidadActual={bloqueDeLaHoja.cantidad}
+            reemplaza={lineasParaEnviar(bloqueDeLaHoja.lineas, tipoDe).ingredientes.length > 0}
+            alUsar={(receta, cantidad) => usarReceta(bloqueDeLaHoja.clave, receta, cantidad)}
+            alCancelar={() => setHoja(null)}
+          />
+        )}
+      </Hoja>
+
+      <Hoja abierta={hoja?.tipo === "guardar-receta"} titulo="Guardar como receta" alCerrar={() => setHoja(null)}>
+        {bloqueDeLaHoja && productoDeLaHoja && (
+          <FormularioGuardarReceta
+            producto={productoDeLaHoja}
+            cantidadActual={bloqueDeLaHoja.cantidad}
+            ingredientes={lineasParaEnviar(bloqueDeLaHoja.lineas, tipoDe).ingredientes}
+            alGuardar={(receta) => {
+              setAviso({ bloque: bloqueDeLaHoja.clave, texto: `Guardada como «${receta.nombre}». Ya la puedes usar de base.` });
+              setHoja(null);
+              alCambiarRecetas();
+            }}
+            alCancelar={() => setHoja(null)}
+          />
+        )}
+      </Hoja>
+
+      <Hoja abierta={hoja?.tipo === "crear-pedido"} titulo="Nuevo pedido" alCerrar={() => setHoja(null)}>
+        {datos && (
+          <FormularioCrearPedido
+            productos={productosDelPedido}
+            presupuesto={peticion}
+            precioSugerido={datos.precioSugerido}
+            alCancelar={() => setHoja(null)}
+            alCrear={(pedido) => router.push(`/pedidos/${pedido.id}?creado=1`)}
+          />
+        )}
+      </Hoja>
     </>
   );
 }

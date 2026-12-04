@@ -27,6 +27,17 @@ export function IconoInicio(props: PropsIcono) {
   );
 }
 
+/** Una libreta de encargos */
+export function IconoPedidos(props: PropsIcono) {
+  return (
+    <Svg {...props}>
+      <rect x="5" y="4" width="14" height="17" rx="2" />
+      <path d="M9 4V3h6v1" />
+      <path d="M8.5 9.5h7M8.5 13.5h7M8.5 17.5h4" />
+    </Svg>
+  );
+}
+
 /** Un saco de harina */
 export function IconoIngredientes(props: PropsIcono) {
   return (

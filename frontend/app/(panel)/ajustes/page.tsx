@@ -40,6 +40,12 @@ export default function PaginaAjustes() {
             </Link>
           </li>
           <li>
+            <Link href="/recetas" className="fila">
+              <span className="font-semibold">Recetas</span>
+              <IconoFlecha className="size-5 text-niebla" />
+            </Link>
+          </li>
+          <li>
             <Link href="/ajustes/tiendas" className="fila">
               <span className="font-semibold">Tiendas</span>
               <IconoFlecha className="size-5 text-niebla" />

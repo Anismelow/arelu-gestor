@@ -3,103 +3,125 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { IconoCalcular, IconoFlecha, IconoIngredientes, IconoMas, IconoProductos } from "@/components/iconos";
-import { Seccion } from "@/components/pantalla";
+import { Cargando, ErrorCarga, Vacio } from "@/components/pantalla";
 import { Precio } from "@/components/precio";
 import { useSesion } from "@/components/sesion";
+import { cuandoEs, describirCantidad, diasHasta } from "@/lib/formato";
 import { useDatos } from "@/lib/hooks";
-import type { Configuracion, Ingrediente, Producto } from "@/lib/tipos";
+import type { EstadoPedido, Pedido } from "@/lib/tipos";
 
-export default function PaginaInicio() {
+const PESTANAS: { estado: EstadoPedido; texto: string }[] = [
+  { estado: "PENDIENTE", texto: "Pendientes" },
+  { estado: "ENTREGADO", texto: "Entregados" },
+  { estado: "CANCELADO", texto: "Cancelados" },
+];
+
+/** La portada: los pedidos. Lo primero que hay que saber al abrir la app es qué hay que entregar. */
+export default function PaginaPedidos() {
   const { usuario } = useSesion();
   const [hoy] = useState(() =>
     new Date().toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }),
   );
-
-  const configuracion = useDatos<Configuracion>("/api/configuracion");
-  const ingredientes = useDatos<Ingrediente[]>("/api/ingredientes");
-  const productos = useDatos<Producto[]>("/api/productos");
-
-  const productosActivos = productos.datos?.filter((p) => p.activo).length;
-  const ingredientesActivos = ingredientes.datos?.filter((i) => i.activo).length;
+  const [estado, setEstado] = useState<EstadoPedido>("PENDIENTE");
 
   return (
     <>
-      <header className="mb-8">
-        <p className="text-niebla first-letter:uppercase">{hoy}</p>
-        <h1 className="titulo mt-1 text-[2.75rem] md:text-6xl">Hola, {usuario}</h1>
+      <header className="mb-7">
+        <p className="text-niebla">
+          Hola, {usuario}. Hoy es {hoy}.
+        </p>
+        <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
+          <h1 className="titulo text-[2.75rem] md:text-6xl">Pedidos</h1>
+          <Link href="/calculadora" className="boton">
+            Nuevo pedido
+          </Link>
+        </div>
       </header>
 
-      {/* Lo más característico del obrador: lo que vale una hora de trabajo */}
-      <Seccion titulo="Lo que vale tu hora de trabajo">
-        <div className="grupo flex flex-wrap items-end justify-between gap-4 p-5">
-          {configuracion.datos ? (
-            <>
-              <div>
-                <Precio valor={configuracion.datos.precioHora} unidad="h" tamano="lg" />
-                <p className="mt-2 text-niebla">
-                  Margen de beneficio:{" "}
-                  <strong className="font-semibold text-mora">
-                    {configuracion.datos.margenPorcentaje.toLocaleString("es-ES")} %
-                  </strong>
-                </p>
-              </div>
-              <Link href="/ajustes" className="boton boton-secundario">
-                Cambiar
-              </Link>
-            </>
-          ) : (
-            <p className="text-niebla">{configuracion.error ?? "Cargando…"}</p>
-          )}
+      <fieldset className="mb-5">
+        <legend className="sr-only">Qué pedidos ver</legend>
+        <div className="segmentado">
+          {PESTANAS.map((pestana) => (
+            <label key={pestana.estado} className="segmentado-opcion">
+              <input
+                type="radio"
+                name="estado"
+                value={pestana.estado}
+                checked={estado === pestana.estado}
+                onChange={() => setEstado(pestana.estado)}
+                className="sr-only"
+              />
+              <span>{pestana.texto}</span>
+            </label>
+          ))}
         </div>
-      </Seccion>
+      </fieldset>
 
-      <Seccion titulo="Atajos">
-        <ul className="grupo">
-          <li>
-            <Link href="/calculadora" className="fila">
-              <span className="flex items-center gap-3 font-semibold">
-                <IconoCalcular />
-                Calcular un precio
-              </span>
-              <IconoFlecha className="size-5 text-niebla" />
-            </Link>
-          </li>
-          <li>
-            <Link href="/compras/nueva" className="fila">
-              <span className="flex items-center gap-3 font-semibold text-frambuesa">
-                <IconoMas />
-                Registrar una compra
-              </span>
-              <IconoFlecha className="size-5 text-niebla" />
-            </Link>
-          </li>
-          <li>
-            <Link href="/ingredientes" className="fila">
-              <span className="flex items-center gap-3 font-semibold">
-                <IconoIngredientes />
-                Ingredientes
-              </span>
-              <span className="flex items-center gap-2 text-niebla">
-                {ingredientesActivos !== undefined && `${ingredientesActivos} en la despensa`}
-                <IconoFlecha className="size-5" />
-              </span>
-            </Link>
-          </li>
-          <li>
-            <Link href="/productos" className="fila">
-              <span className="flex items-center gap-3 font-semibold">
-                <IconoProductos />
-                Productos
-              </span>
-              <span className="flex items-center gap-2 text-niebla">
-                {productosActivos !== undefined && `${productosActivos} a la venta`}
-                <IconoFlecha className="size-5" />
-              </span>
-            </Link>
-          </li>
-        </ul>
-      </Seccion>
+      {/* key: al cambiar de pestaña se monta una lista nueva, sin enseñar un momento la anterior */}
+      <ListaPedidos key={estado} estado={estado} />
     </>
+  );
+}
+
+function ListaPedidos({ estado }: { estado: EstadoPedido }) {
+  const pedidos = useDatos<Pedido[]>(`/api/pedidos?estado=${estado}`);
+
+  if (pedidos.cargando) return <Cargando />;
+  if (pedidos.error || !pedidos.datos) {
+    return <ErrorCarga mensaje={pedidos.error ?? "No se han podido cargar los pedidos."} alReintentar={pedidos.recargar} />;
+  }
+  if (pedidos.datos.length === 0) {
+    return estado === "PENDIENTE" ? (
+      <Vacio
+        texto="No tienes pedidos pendientes. Calcula un precio y, si el cliente dice que sí, créalo desde ahí."
+        accion={
+          <Link href="/calculadora" className="boton">
+            Calcular un precio
+          </Link>
+        }
+      />
+    ) : (
+      <Vacio texto={estado === "ENTREGADO" ? "Todavía no has entregado ningún pedido." : "No hay pedidos cancelados."} />
+    );
+  }
+
+  return (
+    <ul className="grupo">
+      {pedidos.datos.map((pedido) => {
+        const fecha = new Date(`${pedido.fechaEntrega}T00:00:00`);
+        const dias = diasHasta(pedido.fechaEntrega);
+        return (
+          <li key={pedido.id}>
+            <Link href={`/pedidos/${pedido.id}`} className="fila">
+              <span className="flex min-w-0 items-center gap-4">
+                {/* La fecha, grande: es lo que se busca con la vista */}
+                <span className="w-12 shrink-0 text-center leading-none">
+                  <span className="titulo block text-[2rem]">{fecha.getDate()}</span>
+                  <span className="mt-1 block text-[0.85rem] text-niebla">
+                    {fecha.toLocaleDateString("es-ES", { month: "short" })}
+                  </span>
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold">{pedido.clienteNombre}</span>
+                  <span className="block truncate text-[0.95rem] text-niebla">
+                    {pedido.productos.map((p) => describirCantidad(p.nombre, p.cantidad, p.unidadVenta)).join(", ")}
+                  </span>
+                  {estado === "PENDIENTE" && (
+                    <span
+                      className={`mt-1 inline-block rounded-full px-2 text-[0.85rem] font-semibold ${
+                        dias <= 1 ? "bg-frambuesa-suave text-frambuesa-oscura" : "bg-azucar text-niebla"
+                      }`}
+                    >
+                      {cuandoEs(pedido.fechaEntrega)}
+                    </span>
+                  )}
+                </span>
+              </span>
+              <Precio valor={pedido.precioFinal} tamano="sm" className="shrink-0" />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

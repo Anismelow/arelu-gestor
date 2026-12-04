@@ -1,4 +1,4 @@
-import type { Rol, TipoMedida, UnidadMedida, UnidadVenta } from "./tipos";
+import type { EstadoPedido, Rol, TipoMedida, UnidadMedida, UnidadVenta } from "./tipos";
 
 /**
  * Cómo se ENSEÑAN los datos (textos y números en español).
@@ -31,6 +31,27 @@ export function formatearFecha(fecha: string): string {
   });
 }
 
+/** "2026-12-12" → "sábado, 12 de diciembre". */
+export function formatearFechaLarga(fecha: string): string {
+  return new Date(`${fecha}T00:00:00`).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+}
+
+/** Cuántos días faltan hasta una fecha (negativo si ya pasó). */
+export function diasHasta(fecha: string): number {
+  const unDia = 24 * 60 * 60 * 1000;
+  // Math.round: los días de cambio de hora duran 23 o 25 horas
+  return Math.round((new Date(`${fecha}T00:00:00`).getTime() - new Date(`${hoyIso()}T00:00:00`).getTime()) / unDia);
+}
+
+/** "Hoy", "Mañana", "En 8 días", "Hace 3 días": lo que importa de una entrega es cuánto falta. */
+export function cuandoEs(fecha: string): string {
+  const dias = diasHasta(fecha);
+  if (dias === 0) return "Hoy";
+  if (dias === 1) return "Mañana";
+  if (dias === -1) return "Ayer";
+  return dias > 0 ? `En ${dias} días` : `Hace ${-dias} días`;
+}
+
 /** Fecha de hoy en formato "2026-12-04", en la hora local (para <input type="date">). */
 export function hoyIso(): string {
   const ahora = new Date();
@@ -47,6 +68,16 @@ export function leerNumero(texto: string): number | null {
   }
   const numero = Number(limpio);
   return Number.isFinite(numero) ? numero : null;
+}
+
+/** 12.5 → "12,50": para rellenar un campo de dinero con lo que vino del backend. */
+export function dineroATexto(valor: number): string {
+  return valor.toFixed(2).replace(".", ",");
+}
+
+/** 2.5 → "2,5": para rellenar un campo de número. */
+export function numeroATexto(valor: number): string {
+  return String(valor).replace(".", ",");
 }
 
 /**
@@ -114,3 +145,16 @@ export const NOMBRE_ROL: Record<Rol, string> = {
   ADMIN: "Administración",
   SUB_ADMIN: "Gestión del obrador",
 };
+
+export const NOMBRE_ESTADO_PEDIDO: Record<EstadoPedido, string> = {
+  PENDIENTE: "Pendiente",
+  ENTREGADO: "Entregado",
+  CANCELADO: "Cancelado",
+};
+
+/** "Tarta para 20 personas", "Galletas New York, 12 unidades". */
+export function describirCantidad(nombre: string, cantidad: number, unidadVenta: UnidadVenta): string {
+  const { plural, singular } = CANTIDAD_DE_VENTA[unidadVenta];
+  const palabra = cantidad === 1 ? singular : plural;
+  return unidadVenta === "PERSONAS" ? `${nombre} para ${cantidad} ${palabra}` : `${nombre}, ${cantidad} ${palabra}`;
+}

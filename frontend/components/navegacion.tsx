@@ -3,23 +3,25 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { IconoAjustes, IconoCalcular, IconoIngredientes, IconoInicio, IconoMas } from "./iconos";
+import { IconoAjustes, IconoCalcular, IconoIngredientes, IconoMas, IconoPedidos } from "./iconos";
 import { useSesion } from "./sesion";
 
-// Productos se gestiona desde Ajustes (es el catálogo: se toca poco). En el día a día se eligen en la calculadora.
+// La portada son los pedidos: es lo primero que hay que ver al abrir la app.
+// Las recetas cuelgan de Calcular (se usan allí); los productos, de Ajustes (es el catálogo: se toca poco).
 const SECCIONES = [
-  { href: "/", texto: "Inicio", Icono: IconoInicio, tambien: [] },
-  { href: "/calculadora", texto: "Calcular", Icono: IconoCalcular, tambien: [] },
+  { href: "/", texto: "Pedidos", Icono: IconoPedidos, tambien: ["/pedidos"] },
+  { href: "/calculadora", texto: "Calcular", Icono: IconoCalcular, tambien: ["/recetas"] },
   { href: "/ingredientes", texto: "Ingredientes", Icono: IconoIngredientes, tambien: [] },
   { href: "/ajustes", texto: "Ajustes", Icono: IconoAjustes, tambien: ["/productos"] },
 ] as const;
 
 const REGISTRAR_COMPRA = "/compras/nueva";
 
-/** "/" solo cuenta como activa en el inicio; las demás también en sus subpáginas (y en las que cuelgan de ellas). */
+/** Una sección está activa en su página, en sus subpáginas y en las que cuelgan de ella ("/" solo en "/"). */
 function estaActiva({ href, tambien }: (typeof SECCIONES)[number], ruta: string): boolean {
-  if (href === "/") return ruta === "/";
-  return [href, ...tambien].some((base) => ruta === base || ruta.startsWith(`${base}/`));
+  if (ruta === href) return true;
+  const bases: readonly string[] = href === "/" ? tambien : [href, ...tambien];
+  return bases.some((base) => ruta === base || ruta.startsWith(`${base}/`));
 }
 
 /**
@@ -30,7 +32,7 @@ function estaActiva({ href, tambien }: (typeof SECCIONES)[number], ruta: string)
 export function Navegacion() {
   const ruta = usePathname();
   const { usuario, cerrarSesion } = useSesion();
-  const [inicio, calcular, ingredientes, ajustes] = SECCIONES;
+  const [pedidos, calcular, ingredientes, ajustes] = SECCIONES;
 
   function enlaceInferior(seccion: (typeof SECCIONES)[number]) {
     const { href, texto, Icono } = seccion;
@@ -59,7 +61,7 @@ export function Navegacion() {
         className="fixed inset-x-0 bottom-0 z-40 border-t border-linea bg-blanco pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <ul className="mx-auto grid max-w-xl grid-cols-5 items-end">
-          {enlaceInferior(inicio)}
+          {enlaceInferior(pedidos)}
           {enlaceInferior(calcular)}
           <li className="flex justify-center">
             <Link

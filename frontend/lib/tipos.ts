@@ -101,3 +101,65 @@ export type Presupuesto = {
   beneficio: number;
   precioSugerido: number;
 };
+
+/* ---------- Recetas ---------- */
+
+export type RecetaIngrediente = {
+  ingredienteId: number;
+  nombre: string;
+  tipoMedida: TipoMedida;
+  activo: boolean; // si se retiró después de guardar la receta
+  cantidad: number;
+  unidad: UnidadMedida;
+};
+
+export type Receta = {
+  id: number;
+  nombre: string;
+  productoId: number;
+  productoNombre: string;
+  unidadVenta: UnidadVenta;
+  rendimiento: number; // para cuántas personas o unidades sale
+  ingredientes: RecetaIngrediente[];
+};
+
+/* ---------- Pedidos ---------- */
+
+export type EstadoPedido = "PENDIENTE" | "ENTREGADO" | "CANCELADO";
+
+export type PedidoProducto = {
+  productoId: number;
+  nombre: string;
+  unidadVenta: UnidadVenta;
+  cantidad: number;
+  saborBizcocho: string | null;
+  relleno: string | null;
+  decoracion: string | null;
+  costeIngredientes: number;
+};
+
+export type Pedido = {
+  id: number;
+  clienteNombre: string;
+  clienteTelefono: string | null;
+  fechaEntrega: string; // "2026-12-12"
+  lugarEntrega: string | null;
+  notas: string | null;
+  estado: EstadoPedido;
+  productos: PedidoProducto[];
+  // La foto de la calculadora el día que se creó
+  totalIngredientes: number;
+  totalConceptos: number;
+  horas: number;
+  precioHora: number;
+  manoDeObra: number;
+  costeTotal: number;
+  margenPorcentaje: number;
+  precioSugerido: number;
+  // Lo acordado
+  precioFinal: number;
+  anticipo: number | null;
+  pendienteDeCobro: number;
+  beneficio: number;
+  creadoEn: string;
+};
