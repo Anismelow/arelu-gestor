@@ -89,10 +89,10 @@ public class IngredienteService {
     }
 
     /**
-     * Lo usa CompraService (mismo paquete): una sola regla de "no existe" para todo
-     * el módulo.
+     * Una sola regla de "no existe" (404) para todos los que necesitan la entidad:
+     * compras y precios (este módulo) y recetas (otro módulo, por eso es public).
      */
-    Ingrediente buscarPorId(Long id) {
+    public Ingrediente buscarPorId(Long id) {
         return ingredienteRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe el ingrediente con id " + id));
     }
