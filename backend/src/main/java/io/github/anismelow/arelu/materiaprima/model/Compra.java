@@ -56,6 +56,10 @@ public class Compra {
 
     public Compra(Ingrediente ingrediente, Tienda tienda, LocalDate fecha,
                   BigDecimal cantidad, UnidadMedida unidad, BigDecimal precioTotal) {
+        if (!ingrediente.isActivo()) {
+            throw new ReglaNegocioException(ingrediente.getNombre()
+                    + " está retirado: vuelve a activarlo para apuntar compras");
+        }
         if (!unidad.esCompatibleCon(ingrediente.getTipoMedida())) {
             throw new ReglaNegocioException("La unidad " + unidad
                     + " no sirve para un ingrediente que se mide por " + ingrediente.getTipoMedida());

@@ -7,6 +7,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.Optional;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -17,14 +19,19 @@ import io.github.anismelow.arelu.materiaprima.dto.IngredienteRequest;
 import io.github.anismelow.arelu.materiaprima.dto.IngredienteResponse;
 import io.github.anismelow.arelu.materiaprima.model.Ingrediente;
 import io.github.anismelow.arelu.materiaprima.model.TipoMedida;
+import io.github.anismelow.arelu.materiaprima.repository.CompraRepository;
 import io.github.anismelow.arelu.materiaprima.repository.IngredienteRepository;
 import io.github.anismelow.arelu.shared.exception.ConflictoException;
+import io.github.anismelow.arelu.shared.exception.ReglaNegocioException;
 
 @ExtendWith(MockitoExtension.class)
 class IngredienteServiceTest {
 
     @Mock
     private IngredienteRepository ingredienteRepository;
+
+    @Mock
+    private CompraRepository compraRepository;
 
     @InjectMocks
     private IngredienteService ingredienteService;
@@ -48,5 +55,61 @@ class IngredienteServiceTest {
                 .isInstanceOf(ConflictoException.class);
 
         verify(ingredienteRepository, never()).save(any());
+    }
+
+    @Test
+    void cambiaElNombreQuitandoLosEspacios() {
+        Ingrediente harina = new Ingrediente("Harrina", TipoMedida.PESO);
+        when(ingredienteRepository.findById(1L)).thenReturn(Optional.of(harina));
+        when(ingredienteRepository.existePorNombreEnOtro("Harina", 1L)).thenReturn(false);
+
+        ingredienteService.actualizar(1L, new IngredienteRequest("  Harina  ", TipoMedida.PESO));
+
+        assertThat(harina.getNombre()).isEqualTo("Harina");
+    }
+
+    @Test
+    void noCambiaLaMedidaSiYaTieneCompras() {
+        Ingrediente harina = new Ingrediente("Harina", TipoMedida.PESO);
+        when(ingredienteRepository.findById(1L)).thenReturn(Optional.of(harina));
+        when(ingredienteRepository.existePorNombreEnOtro("Harina", 1L)).thenReturn(false);
+        when(compraRepository.existsByIngredienteId(1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> ingredienteService.actualizar(1L, new IngredienteRequest("Harina", TipoMedida.VOLUMEN)))
+                .isInstanceOf(ReglaNegocioException.class);
+
+        assertThat(harina.getTipoMedida()).isEqualTo(TipoMedida.PESO);
+    }
+
+    @Test
+    void borraUnIngredienteSinCompras() {
+        Ingrediente harrina = new Ingrediente("Harrina", TipoMedida.PESO);
+        when(ingredienteRepository.findById(1L)).thenReturn(Optional.of(harrina));
+        when(compraRepository.existsByIngredienteId(1L)).thenReturn(false);
+
+        ingredienteService.borrar(1L);
+
+        verify(ingredienteRepository).delete(harrina);
+    }
+
+    @Test
+    void noBorraUnIngredienteConCompras() {
+        Ingrediente harina = new Ingrediente("Harina", TipoMedida.PESO);
+        when(ingredienteRepository.findById(1L)).thenReturn(Optional.of(harina));
+        when(compraRepository.existsByIngredienteId(1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> ingredienteService.borrar(1L)).isInstanceOf(ConflictoException.class);
+
+        verify(ingredienteRepository, never()).delete(any());
+    }
+
+    @Test
+    void retiraElIngrediente() {
+        Ingrediente harina = new Ingrediente("Harina", TipoMedida.PESO);
+        when(ingredienteRepository.findById(1L)).thenReturn(Optional.of(harina));
+
+        ingredienteService.desactivar(1L);
+
+        assertThat(harina.isActivo()).isFalse();
     }
 }

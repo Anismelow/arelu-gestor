@@ -33,7 +33,7 @@ class IngredienteControllerTest {
     @Test
     void creaUnIngredienteYDevuelve201ConLocation() throws Exception {
         when(ingredienteService.crear(any()))
-                .thenReturn(new IngredienteResponse(1L, "Harina", TipoMedida.PESO));
+                .thenReturn(new IngredienteResponse(1L, "Harina", TipoMedida.PESO, true));
 
         mockMvc.perform(post("/api/ingredientes")
                         .contentType(MediaType.APPLICATION_JSON)

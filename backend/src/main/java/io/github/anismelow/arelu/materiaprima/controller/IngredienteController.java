@@ -16,7 +16,10 @@ import io.github.anismelow.arelu.materiaprima.dto.IngredienteResponse;
 import io.github.anismelow.arelu.materiaprima.service.IngredienteService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
 
@@ -45,16 +48,27 @@ public class IngredienteController {
                 .toUri();
         return ResponseEntity.created(ubicacion).body(creado);
     }
-    
 
+    @PutMapping("/{id}")
+    public IngredienteResponse actualizar(@PathVariable("id") Long id, @Valid @RequestBody IngredienteRequest request) {
+        return ingredienteService.actualizar(id, request);
+    }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> borrar(@PathVariable("id") Long id) {
+        ingredienteService.borrar(id);
+        return ResponseEntity.noContent().build();
+    }
 
+    @PatchMapping("/{id}/desactivar")
+    public ResponseEntity<Void> desactivar(@PathVariable("id") Long id) {
+        ingredienteService.desactivar(id);
+        return ResponseEntity.noContent().build();
+    }
 
-
-
-
-
-
-
-
+    @PatchMapping("/{id}/activar")
+    public ResponseEntity<Void> activar(@PathVariable("id") Long id) {
+        ingredienteService.activar(id);
+        return ResponseEntity.noContent().build();
+    }
 }
