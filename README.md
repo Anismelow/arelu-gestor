@@ -124,6 +124,21 @@ Lo que vende el obrador (tartas, galletas, alfajores...). Cada producto se pide 
 
 > Los nombres no distinguen mayúsculas: "Tarta" y "tarta" son el mismo producto.
 
+## Configuración del presupuesto
+
+Valores que usa la calculadora y que se cambian desde la app, sin tocar código:
+
+| Método | Ruta | Qué hace | Respuesta |
+|---|---|---|---|
+| `GET` | `/api/configuracion` | Precio por hora y margen (%) | 200 |
+| `PUT` | `/api/configuracion` | Cambia los dos: `{ "precioHora": 12.50, "margenPorcentaje": 35 }` | 200 · 400 |
+| `GET` | `/api/conceptos-por-defecto` | Conceptos que salen solos en cada presupuesto (base, luz, agua...) | 200 |
+| `POST` | `/api/conceptos-por-defecto` | Crea uno: `{ "nombre": "Luz", "importe": 1.50 }` | 201 · 409 |
+| `PUT` | `/api/conceptos-por-defecto/{id}` | Cambia el nombre y el importe | 200 · 404 · 409 |
+| `DELETE` | `/api/conceptos-por-defecto/{id}` | Lo borra (los pedidos guardan su propia copia) | 204 · 404 |
+
+> La configuración empieza con 10 €/h y un 30 % de margen: cámbialos con el `PUT`.
+
 ## Tests
 
 Con PostgreSQL arrancado (`docker compose up -d`):
