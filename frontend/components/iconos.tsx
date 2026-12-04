@@ -51,6 +51,25 @@ export function IconoProductos(props: PropsIcono) {
   );
 }
 
+/** Una calculadora */
+export function IconoCalcular(props: PropsIcono) {
+  return (
+    <Svg {...props}>
+      <rect x="5" y="3" width="14" height="18" rx="2" />
+      <path d="M8 7h8" />
+      <path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18h.01M12 18h.01M15.5 18h.01" strokeWidth={2.25} />
+    </Svg>
+  );
+}
+
+export function IconoQuitar(props: PropsIcono) {
+  return (
+    <Svg {...props}>
+      <path d="M6 6l12 12M18 6 6 18" />
+    </Svg>
+  );
+}
+
 export function IconoAjustes(props: PropsIcono) {
   return (
     <Svg {...props}>

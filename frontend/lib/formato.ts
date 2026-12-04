@@ -78,6 +78,19 @@ export const UNIDADES_POR_TIPO: Record<TipoMedida, UnidadMedida[]> = {
   UNIDAD: ["UNIDAD"],
 };
 
+/** Al gastar se piensa en gramos y mililitros, no en kilos: es la unidad que sale por defecto. */
+export const UNIDAD_DE_CONSUMO: Record<TipoMedida, UnidadMedida> = {
+  PESO: "GRAMO",
+  VOLUMEN: "MILILITRO",
+  UNIDAD: "UNIDAD",
+};
+
+/** "20 personas", "12 unidades"; y en singular para "0,36 € por persona". */
+export const CANTIDAD_DE_VENTA: Record<UnidadVenta, { plural: string; singular: string }> = {
+  PERSONAS: { plural: "personas", singular: "persona" },
+  UNIDADES: { plural: "unidades", singular: "unidad" },
+};
+
 export const NOMBRE_UNIDAD: Record<UnidadMedida, string> = {
   KILOGRAMO: "kg",
   GRAMO: "g",

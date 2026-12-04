@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { IconoFlecha, IconoIngredientes, IconoMas, IconoProductos } from "@/components/iconos";
+import { IconoCalcular, IconoFlecha, IconoIngredientes, IconoMas, IconoProductos } from "@/components/iconos";
 import { Seccion } from "@/components/pantalla";
 import { Precio } from "@/components/precio";
 import { useSesion } from "@/components/sesion";
@@ -56,6 +56,15 @@ export default function PaginaInicio() {
 
       <Seccion titulo="Atajos">
         <ul className="grupo">
+          <li>
+            <Link href="/calculadora" className="fila">
+              <span className="flex items-center gap-3 font-semibold">
+                <IconoCalcular />
+                Calcular un precio
+              </span>
+              <IconoFlecha className="size-5 text-niebla" />
+            </Link>
+          </li>
           <li>
             <Link href="/compras/nueva" className="fila">
               <span className="flex items-center gap-3 font-semibold text-frambuesa">

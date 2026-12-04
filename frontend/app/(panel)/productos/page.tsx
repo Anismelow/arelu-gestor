@@ -29,6 +29,7 @@ export default function PaginaProductos() {
       <Cabecera
         titulo="Productos"
         descripcion="Lo que vendes: tartas, galletas, alfajores…"
+        volverA={{ href: "/ajustes", texto: "Ajustes" }}
         accion={productos.datos?.length ? botonAnadir : undefined}
       />
 

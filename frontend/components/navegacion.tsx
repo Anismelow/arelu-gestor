@@ -3,21 +3,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { IconoAjustes, IconoIngredientes, IconoInicio, IconoMas, IconoProductos } from "./iconos";
+import { IconoAjustes, IconoCalcular, IconoIngredientes, IconoInicio, IconoMas } from "./iconos";
 import { useSesion } from "./sesion";
 
+// Productos se gestiona desde Ajustes (es el catálogo: se toca poco). En el día a día se eligen en la calculadora.
 const SECCIONES = [
-  { href: "/", texto: "Inicio", Icono: IconoInicio },
-  { href: "/ingredientes", texto: "Ingredientes", Icono: IconoIngredientes },
-  { href: "/productos", texto: "Productos", Icono: IconoProductos },
-  { href: "/ajustes", texto: "Ajustes", Icono: IconoAjustes },
+  { href: "/", texto: "Inicio", Icono: IconoInicio, tambien: [] },
+  { href: "/calculadora", texto: "Calcular", Icono: IconoCalcular, tambien: [] },
+  { href: "/ingredientes", texto: "Ingredientes", Icono: IconoIngredientes, tambien: [] },
+  { href: "/ajustes", texto: "Ajustes", Icono: IconoAjustes, tambien: ["/productos"] },
 ] as const;
 
 const REGISTRAR_COMPRA = "/compras/nueva";
 
-/** "/" solo cuenta como activa en el inicio; las demás también en sus subpáginas. */
-function estaActiva(href: string, ruta: string): boolean {
-  return href === "/" ? ruta === "/" : ruta === href || ruta.startsWith(`${href}/`);
+/** "/" solo cuenta como activa en el inicio; las demás también en sus subpáginas (y en las que cuelgan de ellas). */
+function estaActiva({ href, tambien }: (typeof SECCIONES)[number], ruta: string): boolean {
+  if (href === "/") return ruta === "/";
+  return [href, ...tambien].some((base) => ruta === base || ruta.startsWith(`${base}/`));
 }
 
 /**
@@ -28,10 +30,11 @@ function estaActiva(href: string, ruta: string): boolean {
 export function Navegacion() {
   const ruta = usePathname();
   const { usuario, cerrarSesion } = useSesion();
-  const [inicio, ingredientes, productos, ajustes] = SECCIONES;
+  const [inicio, calcular, ingredientes, ajustes] = SECCIONES;
 
-  function enlaceInferior({ href, texto, Icono }: (typeof SECCIONES)[number]) {
-    const activa = estaActiva(href, ruta);
+  function enlaceInferior(seccion: (typeof SECCIONES)[number]) {
+    const { href, texto, Icono } = seccion;
+    const activa = estaActiva(seccion, ruta);
     return (
       <li key={href}>
         <Link
@@ -57,7 +60,7 @@ export function Navegacion() {
       >
         <ul className="mx-auto grid max-w-xl grid-cols-5 items-end">
           {enlaceInferior(inicio)}
-          {enlaceInferior(ingredientes)}
+          {enlaceInferior(calcular)}
           <li className="flex justify-center">
             <Link
               href={REGISTRAR_COMPRA}
@@ -70,7 +73,7 @@ export function Navegacion() {
               Compra
             </Link>
           </li>
-          {enlaceInferior(productos)}
+          {enlaceInferior(ingredientes)}
           {enlaceInferior(ajustes)}
         </ul>
       </nav>
@@ -86,8 +89,9 @@ export function Navegacion() {
 
         <nav aria-label="Secciones" className="mt-6">
           <ul className="space-y-1">
-            {SECCIONES.map(({ href, texto, Icono }) => {
-              const activa = estaActiva(href, ruta);
+            {SECCIONES.map((seccion) => {
+              const { href, texto, Icono } = seccion;
+              const activa = estaActiva(seccion, ruta);
               return (
                 <li key={href}>
                   <Link

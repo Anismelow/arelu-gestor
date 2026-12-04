@@ -66,3 +66,38 @@ export type TokenResponse = {
   tipo: string;
   expiraEnSegundos: number;
 };
+
+/* ---------- Calculadora (lo que devuelve POST /api/presupuestos/calcular) ---------- */
+
+export type LineaIngredientePresupuesto = {
+  ingredienteId: number;
+  nombre: string;
+  cantidad: number;
+  unidad: UnidadMedida;
+  precioPorUnidadBase: number;
+  importe: number;
+};
+
+export type ProductoPresupuesto = {
+  productoId: number;
+  nombre: string;
+  unidadVenta: UnidadVenta;
+  cantidad: number | null;
+  ingredientes: LineaIngredientePresupuesto[];
+  subtotal: number;
+  costePorUnidad: number | null;
+};
+
+export type Presupuesto = {
+  productos: ProductoPresupuesto[];
+  totalIngredientes: number;
+  totalConceptos: number;
+  materiales: number;
+  horas: number;
+  precioHora: number;
+  manoDeObra: number;
+  costeTotal: number;
+  margenPorcentaje: number;
+  beneficio: number;
+  precioSugerido: number;
+};

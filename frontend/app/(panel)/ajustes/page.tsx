@@ -34,6 +34,12 @@ export default function PaginaAjustes() {
       <Seccion titulo="Más">
         <ul className="grupo">
           <li>
+            <Link href="/productos" className="fila">
+              <span className="font-semibold">Productos</span>
+              <IconoFlecha className="size-5 text-niebla" />
+            </Link>
+          </li>
+          <li>
             <Link href="/ajustes/tiendas" className="fila">
               <span className="font-semibold">Tiendas</span>
               <IconoFlecha className="size-5 text-niebla" />
