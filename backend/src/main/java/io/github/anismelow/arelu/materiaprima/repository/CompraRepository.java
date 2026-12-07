@@ -16,4 +16,10 @@ public interface CompraRepository extends JpaRepository<Compra, Long> {
     @EntityGraph(attributePaths = {"ingrediente", "tienda"})
     List<Compra> findByIngredienteIdOrderByFechaDescIdDesc(Long ingredienteId);
 
+    /** Las 3 compras más recientes: para el precio de referencia (índice de la V1, solo lee 3 filas). */
+    List<Compra> findTop3ByIngredienteIdOrderByFechaDescIdDesc(Long ingredienteId);
+
+    /** ¿Tiene alguna compra? Para en la primera y usa el índice ix_compra_ingrediente_fecha (V1). */
+    boolean existsByIngredienteId(Long ingredienteId);
+
 }

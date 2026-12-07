@@ -40,4 +40,14 @@ class CompraTest {
                 .isInstanceOf(ReglaNegocioException.class)
                 .hasMessageContaining("LITRO");
     }
+
+    @Test
+    void noSePuedeComprarUnIngredienteRetirado() {
+        Ingrediente retirado = new Ingrediente("Dulce de leche", TipoMedida.PESO);
+        retirado.desactivar();
+
+        assertThatThrownBy(() -> new Compra(retirado, null, LocalDate.now(),
+                new BigDecimal("1"), UnidadMedida.KILOGRAMO, new BigDecimal("3.50")))
+                .isInstanceOf(ReglaNegocioException.class);
+    }
 }

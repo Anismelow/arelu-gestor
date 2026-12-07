@@ -1,0 +1,315 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Arelú · sistema de diseño
+   Paleta de bayas y azúcar glas: sin el crema+terracota típico.
+   ============================================================ */
+
+@theme {
+  --color-azucar: #f4f2f7; /* fondo: azúcar glas bajo luz de cocina */
+  --color-blanco: #ffffff; /* superficies: listas, formularios */
+  --color-mora: #2e1a2f; /* tinta: texto y botones principales */
+  --color-niebla: #6e6474; /* texto secundario */
+  --color-linea: #ded8e6; /* bordes y separadores */
+  --color-frambuesa: #c42a60; /* el ÚNICO acento: registrar compra y sección activa */
+  --color-frambuesa-oscura: #9e1f4c; /* errores y acciones que no se deshacen */
+  --color-frambuesa-suave: #fbeaf1;
+  --color-pistacho: #4f6b24; /* éxito / "activo" */
+  --color-pistacho-suave: #eef3e2;
+}
+
+@theme inline {
+  --font-sans: var(--font-atkinson), system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-atkinson), sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-azucar);
+    color: var(--color-mora);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 1.0625rem; /* 17 px: legible en una tablet apoyada en la encimera */
+    line-height: 1.5;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-frambuesa);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* ---------- Tipografía ---------- */
+
+  /* Títulos: Bricolage estrecha y pesada, como la rotulación de una etiqueta */
+  .titulo {
+    font-family: var(--font-display);
+    font-weight: 780;
+    font-variation-settings: "wdth" 78, "opsz" 72;
+    line-height: 0.95;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  .subtitulo-seccion {
+    margin-bottom: 0.5rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--color-niebla);
+  }
+
+  /* ---------- Precio con forma de etiqueta de mercado: 4,⁸⁰ € ---------- */
+
+  .precio {
+    display: inline-flex;
+    align-items: flex-start;
+    font-family: var(--font-display);
+    font-weight: 760;
+    font-variation-settings: "wdth" 80, "opsz" 48;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .precio-centimos,
+  .precio-moneda {
+    font-size: 0.55em;
+    margin-top: 0.06em;
+  }
+
+  .precio-moneda {
+    margin-left: 0.1em;
+    font-weight: 600;
+  }
+
+  .precio-unidad {
+    margin-left: 0.05em;
+    font-family: var(--font-sans);
+    font-size: 0.8em;
+    font-weight: 400;
+    color: var(--color-niebla);
+  }
+
+  .precio-sm {
+    font-size: 1.625rem;
+  }
+
+  .precio-md {
+    font-size: 2.25rem;
+  }
+
+  .precio-lg {
+    font-size: 4rem;
+  }
+
+  /* ---------- Formularios ---------- */
+
+  .entrada {
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-linea);
+    background: var(--color-blanco);
+    padding: 0.625rem 0.875rem;
+    font-size: 1.0625rem; /* ≥ 16 px: el iPhone no hace zoom al tocar */
+    color: var(--color-mora);
+  }
+
+  .entrada:focus-visible {
+    border-color: var(--color-mora);
+  }
+
+  .entrada[aria-invalid="true"] {
+    border-color: var(--color-frambuesa);
+    background: var(--color-frambuesa-suave);
+  }
+
+  /* Opciones excluyentes (radio) con forma de interruptor */
+  .segmentado {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 0.875rem;
+    border: 1px solid var(--color-linea);
+    background: var(--color-azucar);
+  }
+
+  .segmentado-opcion > span {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.625rem;
+    padding: 0 0.5rem;
+    font-weight: 600;
+    color: var(--color-niebla);
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .segmentado-opcion > input:checked + span {
+    background: var(--color-blanco);
+    color: var(--color-mora);
+    box-shadow: 0 0 0 1px var(--color-linea);
+  }
+
+  .segmentado-opcion > input:focus-visible + span {
+    outline: 3px solid var(--color-frambuesa);
+    outline-offset: 1px;
+  }
+
+  /* ---------- Botones ---------- */
+
+  .boton {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.75rem;
+    padding: 0 1.25rem;
+    background: var(--color-mora);
+    color: var(--color-blanco);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .boton:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .boton-secundario {
+    background: var(--color-blanco);
+    color: var(--color-mora);
+    box-shadow: inset 0 0 0 1px var(--color-linea);
+  }
+
+  .boton-peligro {
+    background: var(--color-frambuesa-oscura);
+  }
+
+  .boton-acento {
+    background: var(--color-frambuesa);
+  }
+
+  /* ---------- Listas agrupadas (filas, no tarjetas) ---------- */
+
+  .grupo {
+    overflow: hidden;
+    border-radius: 1rem;
+    border: 1px solid var(--color-linea);
+    background: var(--color-blanco);
+  }
+
+  .grupo > li + li {
+    border-top: 1px solid var(--color-linea);
+  }
+
+  .fila {
+    display: flex;
+    min-height: 3.75rem;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    text-align: left;
+  }
+
+  a.fila,
+  button.fila {
+    cursor: pointer;
+  }
+
+  a.fila:hover,
+  button.fila:hover {
+    background: color-mix(in oklab, var(--color-azucar) 60%, white);
+  }
+
+  /* ---------- Avisos ---------- */
+
+  .aviso-error {
+    border-radius: 0.75rem;
+    background: var(--color-frambuesa-suave);
+    padding: 0.75rem 1rem;
+    color: var(--color-frambuesa-oscura);
+  }
+
+  .aviso-ok {
+    border-radius: 0.75rem;
+    background: var(--color-pistacho-suave);
+    padding: 0.75rem 1rem;
+    color: var(--color-pistacho);
+  }
+
+  /* ---------- Hoja: abajo en el móvil, centrada en tablet y PC ---------- */
+
+  .hoja {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: 34rem;
+    max-height: 92dvh;
+    overflow-y: auto;
+    border: 0;
+    border-radius: 1.5rem 1.5rem 0 0;
+    padding: 0;
+    background: var(--color-blanco);
+    color: var(--color-mora);
+  }
+
+  .hoja::backdrop {
+    background: rgb(46 26 47 / 0.45);
+  }
+
+  .hoja[open] {
+    animation: hoja-sube 0.22s ease-out;
+  }
+
+  .hoja-contenido {
+    padding: 0.75rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+  }
+
+  .hoja-asa {
+    margin: 0 auto 1rem;
+    height: 0.3rem;
+    width: 2.5rem;
+    border-radius: 999px;
+    background: var(--color-linea);
+  }
+
+  @media (min-width: 48rem) {
+    .hoja {
+      margin: auto;
+      border-radius: 1.5rem;
+    }
+
+    .hoja-contenido {
+      padding: 1.75rem;
+    }
+
+    .hoja-asa {
+      display: none;
+    }
+  }
+}
+
+@keyframes hoja-sube {
+  from {
+    transform: translateY(1.5rem);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hoja[open] {
+    animation: none;
+  }
+}

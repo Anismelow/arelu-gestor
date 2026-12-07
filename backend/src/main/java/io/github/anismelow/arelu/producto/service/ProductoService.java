@@ -26,6 +26,20 @@ public class ProductoService {
                 .toList();
     }
 
+    /** Para la calculadora: solo lee el producto, así que le basta el DTO. 404 si no existe. */
+    public ProductoResponse obtener(Long id) {
+        return ProductoResponse.from(buscarPorId(id));
+    }
+
+    /**
+     * Para los módulos que GUARDAN una referencia al producto (recetas y pedidos):
+     * necesitan la entidad para su @ManyToOne. 404 si no existe.
+     */
+    public Producto buscarPorId(Long id) {
+        return productoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el producto con id: " + id));
+    }
+
     @Transactional
     public ProductoResponse crear(ProductoRequest request) {
         String nombre = request.nombre().trim();
@@ -40,10 +54,7 @@ public class ProductoService {
 
     @Transactional
     public void desactivar(Long id) {
-        Producto producto = productoRepository.findById(id)
-                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el producto con id: " + id ));
-
-        producto.desactivar();
+        buscarPorId(id).desactivar();
     }
 
 }

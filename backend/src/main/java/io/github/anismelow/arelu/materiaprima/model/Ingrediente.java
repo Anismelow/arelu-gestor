@@ -29,11 +29,29 @@ public class Ingrediente {
     @Column (name = "tipo_medida", nullable = false,length = 20)
     private TipoMedida tipoMedida;
 
+    /** false = retirado: ya no se usa, pero se conserva su historial de compras. */
+    @Column(nullable = false)
+    private boolean activo;
 
-    
     public Ingrediente(String nombre, TipoMedida tipoMedida){
         this.nombre = nombre;
         this.tipoMedida = tipoMedida;
+        this.activo = true;
+    }
+
+    /** Corregir un nombre mal escrito o, si aún no tiene compras, cómo se mide. */
+    public void actualizar(String nombre, TipoMedida tipoMedida) {
+        this.nombre = nombre;
+        this.tipoMedida = tipoMedida;
+    }
+
+    /** Ya no se usa: deja de ofrecerse, pero se conserva su historial de compras. */
+    public void desactivar() {
+        this.activo = false;
+    }
+
+    public void activar() {
+        this.activo = true;
     }
 
 }

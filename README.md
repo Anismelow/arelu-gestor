@@ -158,7 +158,7 @@ cd backend
 - [ ] Fase 4 · Pedidos, calculadora y ventas
   - [x] Catálogo de productos
   - [x] Ajustes (precio por hora, margen y conceptos por defecto)
-  - [ ] Calculadora de presupuestos
+  - [x] Calculadora de presupuestos
   - [ ] Pedidos
   - [ ] Informe de ventas por fechas
   - [ ] Recetas
