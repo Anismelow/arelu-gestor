@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import io.github.anismelow.arelu.producto.dto.ProductoRequest;
 import io.github.anismelow.arelu.producto.dto.ProductoResponse;
+import io.github.anismelow.arelu.producto.dto.RenombrarProductoRequest;
 import io.github.anismelow.arelu.producto.model.Producto;
 import io.github.anismelow.arelu.producto.repository.ProductoRepository;
 import io.github.anismelow.arelu.shared.exception.ConflictoException;
@@ -55,6 +56,27 @@ public class ProductoService {
     @Transactional
     public void desactivar(Long id) {
         buscarPorId(id).desactivar();
+    }
+
+    @Transactional
+    public ProductoResponse renombrar(Long id, RenombrarProductoRequest request) {
+        // PREPARAR: el producto (404 si no existe) y el nombre limpio
+        Producto producto = new Producto(request.nombre(),request.unidadVenta());
+        String nombre = producto.getNombre();
+
+        // COMPROBAR: ¿otro producto ya se llama así? → 409
+        if (productoRepository.existePorNombre(nombre)) {
+            throw new ConflictoException("Ya existe un producto llamado " + nombre);
+        }
+
+        // EJECUTAR (sin save: dirty checking)
+        ???;
+        return ???;
+    }
+
+    @Transactional
+    public void activar(Long id) {
+        ???
     }
 
 }

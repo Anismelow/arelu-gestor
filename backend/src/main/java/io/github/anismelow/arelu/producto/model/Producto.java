@@ -42,4 +42,15 @@ public class Producto {
         this.activo = false;
     }
 
+
+    public void renombrar(String nombre){
+        this.nombre = nombre;
+
+    }
+
+    public void activar(){
+        this.activo = true;
+    }
+
+    
 }
