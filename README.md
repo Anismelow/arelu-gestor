@@ -159,7 +159,7 @@ cd backend
   - [x] Catálogo de productos
   - [x] Ajustes (precio por hora, margen y conceptos por defecto)
   - [x] Calculadora de presupuestos
-  - [ ] Pedidos
+  - [x] Pedidos
   - [ ] Informe de ventas por fechas
   - [ ] Recetas
 - [ ] Fase 5 · Frontend
