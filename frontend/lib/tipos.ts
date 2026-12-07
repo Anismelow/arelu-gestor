@@ -163,3 +163,22 @@ export type Pedido = {
   beneficio: number;
   creadoEn: string;
 };
+
+/* ---------- Ventas ---------- */
+
+export type VentasDelMes = { anio: number; mes: number; pedidos: number; vendido: number; beneficio: number };
+
+export type VentasDelProducto = { nombre: string; unidadVenta: UnidadVenta; pedidos: number; cantidad: number };
+
+export type ResumenVentas = {
+  desde: string;
+  hasta: string;
+  pedidosEntregados: number;
+  pedidosCancelados: number;
+  vendido: number;
+  coste: number;
+  beneficio: number;
+  ticketMedio: number;
+  porMes: VentasDelMes[];
+  porProducto: VentasDelProducto[];
+};

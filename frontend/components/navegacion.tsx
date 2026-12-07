@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { IconoAjustes, IconoCalcular, IconoIngredientes, IconoMas, IconoPedidos } from "./iconos";
+import { IconoAjustes, IconoCalcular, IconoIngredientes, IconoMas, IconoPedidos, IconoVentas } from "./iconos";
 import { useSesion } from "./sesion";
 
 // La portada son los pedidos: es lo primero que hay que ver al abrir la app.
 // Las recetas cuelgan de Calcular (se usan allí); los productos, de Ajustes (es el catálogo: se toca poco).
+// Ventas solo sale en la barra lateral del PC: en el móvil no cabe una sexta pestaña,
+// y se llega desde la tarjeta "Vendido este mes" de Pedidos.
 const SECCIONES = [
   { href: "/", texto: "Pedidos", Icono: IconoPedidos, tambien: ["/pedidos"] },
+  { href: "/ventas", texto: "Ventas", Icono: IconoVentas, tambien: [] },
   { href: "/calculadora", texto: "Calcular", Icono: IconoCalcular, tambien: ["/recetas"] },
   { href: "/ingredientes", texto: "Ingredientes", Icono: IconoIngredientes, tambien: [] },
   { href: "/ajustes", texto: "Ajustes", Icono: IconoAjustes, tambien: ["/productos"] },
@@ -32,11 +35,12 @@ function estaActiva({ href, tambien }: (typeof SECCIONES)[number], ruta: string)
 export function Navegacion() {
   const ruta = usePathname();
   const { usuario, cerrarSesion } = useSesion();
-  const [pedidos, calcular, ingredientes, ajustes] = SECCIONES;
+  const [pedidos, ventas, calcular, ingredientes, ajustes] = SECCIONES;
 
-  function enlaceInferior(seccion: (typeof SECCIONES)[number]) {
+  /** 'tambienEn': otra sección que, en el móvil, cuelga de esta (Ventas de Pedidos). */
+  function enlaceInferior(seccion: (typeof SECCIONES)[number], tambienEn?: (typeof SECCIONES)[number]) {
     const { href, texto, Icono } = seccion;
-    const activa = estaActiva(seccion, ruta);
+    const activa = estaActiva(seccion, ruta) || (tambienEn !== undefined && estaActiva(tambienEn, ruta));
     return (
       <li key={href}>
         <Link
@@ -61,7 +65,7 @@ export function Navegacion() {
         className="fixed inset-x-0 bottom-0 z-40 border-t border-linea bg-blanco pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <ul className="mx-auto grid max-w-xl grid-cols-5 items-end">
-          {enlaceInferior(pedidos)}
+          {enlaceInferior(pedidos, ventas)}
           {enlaceInferior(calcular)}
           <li className="flex justify-center">
             <Link
