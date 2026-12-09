@@ -15,4 +15,8 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
     List<Producto> findAllByOrderByNombreAsc();
 
+    @Query("select count(p) > 0 from Producto p where lower(p.nombre) = lower(:nombre) and p.id <> :id")
+    boolean existePorNombreEnOtro(@Param("nombre") String nombre, @Param("id") Long id);
+
+
 }

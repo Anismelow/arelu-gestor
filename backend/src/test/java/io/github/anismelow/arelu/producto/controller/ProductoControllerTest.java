@@ -1,6 +1,7 @@
 package io.github.anismelow.arelu.producto.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -81,5 +82,45 @@ class ProductoControllerTest {
 
         // COMPROBAR: el servicio recibió el id de la URL
         verify(productoService).desactivar(1L);
+    }
+
+    @Test
+    void renombraYDevuelve200() throws Exception {
+        // PREPARAR: el servicio "renombra" el 4
+        when(productoService.renombrar(eq(4L), any()))
+                .thenReturn(new ProductoResponse(4L, "Tarta", UnidadVenta.PERSONAS, true));
+
+        // EJECUTAR + COMPROBAR: 200 (no 201: no se crea nada) con el nombre nuevo
+        mockMvc.perform(patch("/api/productos/4")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nombre": "Tarta"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre").value("Tarta"));
+    }
+
+    @Test
+    void devuelve400SiElNuevoNombreEstaEnBlanco() throws Exception {
+        // EJECUTAR + COMPROBAR: es el test del @Valid
+        mockMvc.perform(patch("/api/productos/4")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nombre": "   "}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.nombre").value("El nombre es obligatorio"));
+
+        // COMPROBAR: se paró en la puerta, antes de llegar al servicio
+        verifyNoInteractions(productoService);
+    }
+
+    @Test
+    void activaYDevuelve204() throws Exception {
+        mockMvc.perform(patch("/api/productos/1/activar"))
+                .andExpect(status().isNoContent());
+
+        // COMPROBAR: el servicio recibió el id de la URL
+        verify(productoService).activar(1L);
     }
 }
