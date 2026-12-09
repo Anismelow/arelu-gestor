@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Arelú · Frontend
 
-## Getting Started
+La web de Arelú: Next.js 16 (App Router), React 19, TypeScript y Tailwind CSS 4. Está pensada primero para el móvil: en el móvil la navegación va en una barra abajo, y en el ordenador, en una barra lateral.
 
-First, run the development server:
+Todos los datos vienen de la API de Spring Boot (`backend/`). Cómo arrancar todo el proyecto: [README de la raíz](../README.md).
+
+## Arrancar
+
+Con la base de datos y el backend en marcha:
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abre `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Para qué | Por defecto |
+|---|---|---|
+| `BACKEND_URL` | Dónde está la API de Spring Boot | `http://localhost:8080` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+> En producción, `BACKEND_URL` tiene que estar definida **al ejecutar `npm run build`**: las redirecciones a la API se fijan al construir la web.
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Construye la versión de producción |
+| `npm run start` | Arranca la versión ya construida |
+| `npm run lint` | Revisa el código con ESLint |
+| `npx tsc --noEmit` | Comprueba los tipos sin generar nada |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Estructura
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+frontend/
+├── app/
+│   ├── (publico)/              # sin sesión
+│   │   ├── login/
+│   │   ├── recuperar/          # pedir el código por correo
+│   │   └── restablecer/        # poner la contraseña nueva con el código
+│   └── (panel)/                # con sesión
+│       ├── page.tsx            # inicio = Pedidos: pendientes, entregados, cancelados y lo vendido este mes
+│       ├── pedidos/[id]/       # un pedido: cambiar datos y precio, entregar, cancelar
+│       ├── calculadora/        # presupuesto en vivo, desde cero o desde una receta, y "Crear pedido"
+│       ├── recetas/            # lista, nueva y [id] para editar
+│       ├── ventas/             # informe por fechas
+│       ├── ingredientes/       # lista y [id] con su historial de compras
+│       ├── compras/nueva/      # apuntar una compra
+│       ├── productos/          # catálogo: crear, renombrar, retirar y volver a usar
+│       └── ajustes/            # precio por hora, margen, gastos, tiendas y usuarios
+├── components/                 # piezas compartidas: hoja, formulario, navegación, iconos...
+└── lib/
+    ├── api.ts                  # la única forma de llamar al backend
+    ├── sesion.ts · auth.ts     # el token y el login
+    ├── hooks.ts                # useDatos (cargar) y useEnvio (guardar)
+    ├── calculo.ts              # useCalculoEnVivo, para la calculadora
+    ├── lineas.ts               # las líneas de ingredientes de recetas y presupuestos
+    ├── formato.ts              # euros, fechas y unidades, en castellano
+    └── tipos.ts                # los tipos de lo que devuelve la API
+```
 
-## Deploy on Vercel
+Los paréntesis de `(publico)` y `(panel)` agrupan pantallas sin cambiar la URL: `(panel)/ventas` se abre en `/ventas`. Cada grupo tiene su propio `layout.tsx`, y el del panel es el que pone la navegación y pide la sesión.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Decisiones
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Una sola web para el navegador.** Next.js reenvía todo lo que va a `/api/...` al backend (`rewrites` en `next.config.ts`), así que no hace falta configurar CORS.
+- **Una única función `api()`.** Pone el token, convierte los errores del backend (ProblemDetail) en mensajes para la pantalla y, si la sesión caduca, vuelve al login. Ninguna pantalla llama a `fetch` por su cuenta.
+- **El cálculo lo hace el backend.** La calculadora manda los datos cuando se deja de teclear (350 ms) y descarta las respuestas que llegan tarde, para que nunca se vea un precio de una versión anterior.
+- **Fechas en hora local.** Para pasar una fecha a texto se usa `aIso()`, nunca `toISOString()`: esta última convierte a UTC y, cerca de medianoche, puede cambiar el día.
+- **Hojas con `<dialog>` nativo.** El navegador ya gestiona el foco, la tecla Esc y el fondo bloqueado, sin librerías.
+
+> `AGENTS.md` lo crea y lo actualiza `next dev`: si lo borras, vuelve a aparecer.
