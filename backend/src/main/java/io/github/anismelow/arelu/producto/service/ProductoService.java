@@ -60,23 +60,21 @@ public class ProductoService {
 
     @Transactional
     public ProductoResponse renombrar(Long id, RenombrarProductoRequest request) {
-        // PREPARAR: el producto (404 si no existe) y el nombre limpio
-        Producto producto = new Producto(request.nombre(),request.unidadVenta());
-        String nombre = producto.getNombre();
+        Producto producto = buscarPorId(id);
+        String nombre = request.nombre().trim();
 
-        // COMPROBAR: ¿otro producto ya se llama así? → 409
-        if (productoRepository.existePorNombre(nombre)) {
+        if (productoRepository.existePorNombreEnOtro(nombre,id)) {
             throw new ConflictoException("Ya existe un producto llamado " + nombre);
         }
 
-        // EJECUTAR (sin save: dirty checking)
-        ???;
-        return ???;
+        producto.renombrar(nombre);
+    
+        return ProductoResponse.from(producto);
     }
 
     @Transactional
     public void activar(Long id) {
-        ???
+       buscarPorId(id).activar();
     }
 
 }

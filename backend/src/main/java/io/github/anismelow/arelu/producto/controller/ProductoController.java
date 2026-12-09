@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import io.github.anismelow.arelu.producto.dto.ProductoRequest;
 import io.github.anismelow.arelu.producto.dto.ProductoResponse;
+import io.github.anismelow.arelu.producto.dto.RenombrarProductoRequest;
 import io.github.anismelow.arelu.producto.service.ProductoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +43,17 @@ public class ProductoController {
         productoService.desactivar(id);
         return ResponseEntity.noContent().build();
 
+    }
+
+    @PatchMapping("/{id}")
+    public ProductoResponse renombrar(@PathVariable("id") Long id, @RequestBody @Valid RenombrarProductoRequest request) {
+        return productoService.renombrar(id, request);
+    }
+
+    @PatchMapping("/{id}/activar")
+    public ResponseEntity<Void> activar(@PathVariable("id") Long id) {
+        productoService.activar(id);
+        return ResponseEntity.noContent().build();
     }
 
 }

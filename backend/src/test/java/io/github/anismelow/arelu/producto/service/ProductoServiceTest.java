@@ -17,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import io.github.anismelow.arelu.producto.dto.ProductoRequest;
 import io.github.anismelow.arelu.producto.dto.ProductoResponse;
+import io.github.anismelow.arelu.producto.dto.RenombrarProductoRequest;
 import io.github.anismelow.arelu.producto.model.Producto;
 import io.github.anismelow.arelu.producto.model.UnidadVenta;
 import io.github.anismelow.arelu.producto.repository.ProductoRepository;
@@ -80,4 +81,48 @@ class ProductoServiceTest {
                 .isInstanceOf(RecursoNoEncontradoException.class);
     }
 
+    @Test
+    void renombraElProductoSinGuardarloAMano() {
+        // PREPARAR: el 4 se llama "Tarat" y nadie más se llama "Tarta"
+        Producto tarat = new Producto("Tarat", UnidadVenta.PERSONAS);
+        when(productoRepository.findById(4L)).thenReturn(Optional.of(tarat));
+        when(productoRepository.existePorNombreEnOtro("Tarta", 4L)).thenReturn(false);
+
+        // EJECUTAR: con espacios de sobra
+        ProductoResponse respuesta = productoService.renombrar(4L, new RenombrarProductoRequest(" Tarta "));
+
+        // COMPROBAR: la respuesta y LA MISMA entidad tienen el nombre limpio, y nadie llamó a save (dirty checking)
+        assertThat(respuesta.nombre()).isEqualTo("Tarta");
+        assertThat(tarat.getNombre()).isEqualTo("Tarta");
+        verify(productoRepository, never()).save(any());
+    }
+
+    @Test
+    void noRenombraSiOtroProductoYaSeLlamaAsi() {
+        // PREPARAR: el 4 es "Tarat", y OTRO producto ya se llama "Tarta"
+        Producto tarat = new Producto("Tarat", UnidadVenta.PERSONAS);
+        when(productoRepository.findById(4L)).thenReturn(Optional.of(tarat));
+        when(productoRepository.existePorNombreEnOtro("Tarta", 4L)).thenReturn(true);
+
+        // EJECUTAR + COMPROBAR: 409
+        assertThatThrownBy(() -> productoService.renombrar(4L, new RenombrarProductoRequest("Tarta")))
+                .isInstanceOf(ConflictoException.class);
+
+        // COMPROBAR: el nombre NO cambió (el if va antes de renombrar)
+        assertThat(tarat.getNombre()).isEqualTo("Tarat");
+    }
+
+    @Test
+    void activaUnProductoRetirado() {
+        // PREPARAR: una tarta RETIRADA (si estuviera activa, el test pasaría aunque activar no hiciera nada)
+        Producto tarta = new Producto("Tarta", UnidadVenta.PERSONAS);
+        tarta.desactivar();
+        when(productoRepository.findById(1L)).thenReturn(Optional.of(tarta));
+
+        // EJECUTAR
+        productoService.activar(1L);
+
+        // COMPROBAR
+        assertThat(tarta.isActivo()).isTrue();
+    }
 }
