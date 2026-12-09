@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { IconoFlecha } from "@/components/iconos";
 import { Cargando, ErrorCarga, Vacio } from "@/components/pantalla";
 import { Precio } from "@/components/precio";
 import { useSesion } from "@/components/sesion";
-import { cuandoEs, describirCantidad, diasHasta } from "@/lib/formato";
+import { cuandoEs, describirCantidad, diasHasta, rangoDelMes } from "@/lib/formato";
 import { useDatos } from "@/lib/hooks";
-import type { EstadoPedido, Pedido } from "@/lib/tipos";
+import type { EstadoPedido, Pedido, ResumenVentas } from "@/lib/tipos";
 
 const PESTANAS: { estado: EstadoPedido; texto: string }[] = [
   { estado: "PENDIENTE", texto: "Pendientes" },
@@ -38,6 +39,8 @@ export default function PaginaPedidos() {
         </div>
       </header>
 
+      <VendidoEsteMes />
+
       <fieldset className="mb-5">
         <legend className="sr-only">Qué pedidos ver</legend>
         <div className="segmentado">
@@ -60,6 +63,32 @@ export default function PaginaPedidos() {
       {/* key: al cambiar de pestaña se monta una lista nueva, sin enseñar un momento la anterior */}
       <ListaPedidos key={estado} estado={estado} />
     </>
+  );
+}
+
+/** La puerta a Ventas en el móvil: lo vendido este mes, de un vistazo. Si falla, no se enseña (no es lo principal). */
+function VendidoEsteMes() {
+  const [{ desde, hasta }] = useState(() => rangoDelMes(0));
+  const resumen = useDatos<ResumenVentas>(`/api/ventas/resumen?desde=${desde}&hasta=${hasta}`);
+  const r = resumen.datos;
+  if (!r) return null;
+
+  const mes = new Date().toLocaleDateString("es-ES", { month: "long" });
+  return (
+    <Link href="/ventas" className="grupo fila mb-6">
+      <span>
+        <span className="block font-semibold">Vendido en {mes}</span>
+        <span className="block text-[0.95rem] text-niebla">
+          {r.pedidosEntregados === 0
+            ? "Aún ningún pedido entregado"
+            : `${r.pedidosEntregados} ${r.pedidosEntregados === 1 ? "pedido entregado" : "pedidos entregados"}`}
+        </span>
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
+        <Precio valor={r.vendido} tamano="sm" />
+        <IconoFlecha className="size-5 text-niebla" />
+      </span>
+    </Link>
   );
 }
 

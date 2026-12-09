@@ -27,6 +27,16 @@ export function IconoInicio(props: PropsIcono) {
   );
 }
 
+/** Tres barras que suben */
+export function IconoVentas(props: PropsIcono) {
+  return (
+    <Svg {...props}>
+      <path d="M4 20h16" />
+      <path d="M7 16v-4M12 16V8M17 16V4.5" />
+    </Svg>
+  );
+}
+
 /** Una libreta de encargos */
 export function IconoPedidos(props: PropsIcono) {
   return (

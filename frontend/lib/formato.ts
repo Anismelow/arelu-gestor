@@ -54,10 +54,29 @@ export function cuandoEs(fecha: string): string {
 
 /** Fecha de hoy en formato "2026-12-04", en la hora local (para <input type="date">). */
 export function hoyIso(): string {
-  const ahora = new Date();
-  const mes = String(ahora.getMonth() + 1).padStart(2, "0");
-  const dia = String(ahora.getDate()).padStart(2, "0");
-  return `${ahora.getFullYear()}-${mes}-${dia}`;
+  return aIso(new Date());
+}
+
+/** Una fecha (hora local) en formato "2026-12-04". No se usa toISOString(): ese pasa a UTC y puede cambiar el día. */
+export function aIso(fecha: Date): string {
+  const mes = String(fecha.getMonth() + 1).padStart(2, "0");
+  const dia = String(fecha.getDate()).padStart(2, "0");
+  return `${fecha.getFullYear()}-${mes}-${dia}`;
+}
+
+/** Primer y último día del mes de una fecha, desplazado 'meses' (0 = este mes, -1 = el pasado). */
+export function rangoDelMes(meses = 0): { desde: string; hasta: string } {
+  const hoy = new Date();
+  // El día 0 del mes siguiente es el último día de este (28, 29, 30 o 31: lo resuelve Date)
+  return {
+    desde: aIso(new Date(hoy.getFullYear(), hoy.getMonth() + meses, 1)),
+    hasta: aIso(new Date(hoy.getFullYear(), hoy.getMonth() + meses + 1, 0)),
+  };
+}
+
+/** 12 → "diciembre". */
+export function nombreDelMes(mes: number): string {
+  return new Date(2000, mes - 1, 1).toLocaleDateString("es-ES", { month: "long" });
 }
 
 /** Convierte lo que se teclea ("4,80") en número (4.8). Vacío o inválido → null (el backend dirá que falta). */
