@@ -28,9 +28,10 @@ Los encargos llegan por WhatsApp y las ventas se apuntan en sitios distintos, as
 
 ```
 arelu-gestor/
-├── docker-compose.yml          # PostgreSQL
+├── docker-compose.yml          # PostgreSQL (desarrollo)
+├── docker-compose.prod.yml     # las dos imágenes + PostgreSQL, para probar antes de subir
 ├── .env.example                # plantilla de la configuración (el .env real no se sube)
-├── backend/                    # API REST con Spring Boot
+├── backend/                    # API REST con Spring Boot (+ Dockerfile)
 │   └── src/main/
 │       ├── java/io/github/anismelow/arelu/
 │       │   ├── auth/           # login con JWT y recuperación de contraseña
@@ -46,7 +47,7 @@ arelu-gestor/
 │       └── resources/
 │           ├── application.properties
 │           └── db/migration/   # V1 … V8 (Flyway)
-└── frontend/                   # web con Next.js (ver frontend/README.md)
+└── frontend/                   # web con Next.js (+ Dockerfile, ver frontend/README.md)
     ├── app/
     │   ├── (publico)/          # login y recuperación de contraseña
     │   └── (panel)/            # pantallas con sesión: pedidos, calculadora, recetas, ventas...
@@ -143,6 +144,58 @@ docker exec arelu_db pg_restore -U arelu -d arelu --no-owner --no-privileges /tm
 ```
 
 > Cambia `arelu` por tu `POSTGRES_USER` y tu `POSTGRES_DB` si son otros. En PowerShell no uses `pg_dump ... > archivo`: la redirección trata la salida como texto y puede estropear el archivo. Por eso se crea dentro del contenedor y se saca con `docker cp`. Las copias **no se suben a git**: llevan datos reales.
+
+## Despliegue (Docker Hub + Railway)
+
+Se publican dos imágenes en Docker Hub: `arelu-gestor-backend` y `arelu-gestor-frontend`. En Railway corren junto a una base de datos PostgreSQL:
+
+```
+navegador ──► frontend (público, :3000) ──/api──► backend (privado, :8080) ──► PostgreSQL
+```
+
+El navegador solo habla con el frontend: Next.js reenvía `/api/...` al backend por la red privada de Railway, así que el backend no necesita dominio público ni CORS.
+
+> ⚠️ Next.js guarda la dirección del backend **al construir** la imagen, no al arrancarla. Por defecto es `http://backend.railway.internal:8080`, así que en Railway el servicio del backend **tiene que llamarse `backend`**. Para otra dirección: `docker build --build-arg BACKEND_URL=http://otra:8080 ./frontend`.
+
+### 1. Probar las imágenes en local
+
+En el `.env` rellena también `DOCKER_USER` (tu usuario de Docker Hub) y `TAG` (la versión, por ejemplo `1.0.0`).
+
+```bash
+docker compose -f docker-compose.prod.yml up --build
+```
+
+Abre http://localhost:3000 y entra con `ADMIN_USUARIO` / `ADMIN_CONTRASENA`. Es la misma imagen que irá a Railway: en local, el backend también se llama `backend.railway.internal`.
+
+### 2. Subirlas a Docker Hub
+
+```bash
+docker login
+docker compose -f docker-compose.prod.yml build
+docker compose -f docker-compose.prod.yml push
+```
+
+> En un Mac con chip Apple, construye para los servidores de Railway: `DOCKER_DEFAULT_PLATFORM=linux/amd64 docker compose -f docker-compose.prod.yml build`.
+
+### 3. Desplegar en Railway
+
+1. **New Project → Database → PostgreSQL.**
+2. **New → Docker Image** → `TU_USUARIO/arelu-gestor-backend:1.0.0`. En *Settings*, cambia el nombre del servicio a **`backend`** y no le generes dominio. En *Variables*:
+
+   | Variable | Valor |
+   |---|---|
+   | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}` |
+   | `POSTGRES_USER` | `${{Postgres.PGUSER}}` |
+   | `POSTGRES_PASSWORD` | `${{Postgres.PGPASSWORD}}` |
+   | `ADMIN_USUARIO`, `ADMIN_CONTRASENA`, `ADMIN_EMAIL` | el administrador |
+   | `JWT_SECRETO` | uno nuevo y largo, distinto del de desarrollo |
+   | `MAIL_USUARIO`, `MAIL_CONTRASENA_APLICACION` | la cuenta de Gmail |
+
+3. **New → Docker Image** → `TU_USUARIO/arelu-gestor-frontend:1.0.0`. En *Settings → Networking → Generate Domain* (puerto `3000`). Esa es la dirección de la web.
+
+Las migraciones de Flyway se aplican solas al arrancar el backend.
+
+**Actualizar:** sube el `TAG` en el `.env`, repite el paso 2 y cambia la versión de la imagen en cada servicio de Railway (*Settings → Source*).
 
 ## Autenticación
 

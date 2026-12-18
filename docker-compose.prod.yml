@@ -1,0 +1,54 @@
+# Construye las dos imágenes y las prueba juntas antes de subirlas.
+# Para desarrollar se sigue usando docker-compose.yml.
+#   docker compose -f docker-compose.prod.yml up --build
+#   docker compose -f docker-compose.prod.yml push
+name: arelu-gestor-prod
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    image: ${DOCKER_USER:?Falta DOCKER_USER en el .env}/arelu-gestor-backend:${TAG:-latest}
+    build: ./backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      ADMIN_USUARIO: ${ADMIN_USUARIO}
+      ADMIN_CONTRASENA: ${ADMIN_CONTRASENA}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      JWT_SECRETO: ${JWT_SECRETO}
+      MAIL_USUARIO: ${MAIL_USUARIO}
+      MAIL_CONTRASENA_APLICACION: ${MAIL_CONTRASENA_APLICACION}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      default:
+        # El mismo nombre que en Railway: así se prueba la imagen exacta que
+        # se va a desplegar (el frontend lleva esta dirección dentro).
+        aliases:
+          - backend.railway.internal
+
+  frontend:
+    image: ${DOCKER_USER:?Falta DOCKER_USER en el .env}/arelu-gestor-frontend:${TAG:-latest}
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  db-data:

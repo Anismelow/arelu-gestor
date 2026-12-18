@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8080";
 
 const nextConfig: NextConfig = {
+  // Imagen de Docker pequeña: el build deja un server.js con solo las dependencias que se usan
+  output: "standalone",
   // El indicador de desarrollo ("N") arriba: abajo taparía la barra de navegación del móvil
   devIndicators: { position: "top-right" },
   // Proxy: el navegador llama a /api/... de ESTA web y Next.js lo reenvía a Spring Boot.
