@@ -1,0 +1,15 @@
+# Lo que nunca debe entrar en la imagen: será pública en Docker Hub
+.env*
+
+# Se genera dentro de la imagen
+target/
+
+# El build usa el Maven de la imagen, no el wrapper
+.mvn/
+mvnw
+mvnw.cmd
+
+# Editores
+.idea/
+*.iml
+.vscode/
